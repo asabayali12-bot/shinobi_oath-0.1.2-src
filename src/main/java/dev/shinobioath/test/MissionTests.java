@@ -40,7 +40,7 @@ public class MissionTests {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, p);
-        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
         p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         return p;
     }
@@ -80,7 +80,7 @@ public class MissionTests {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
-        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 2));
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 2));
         for (Clan clan : Clan.values()) {
             AbilityService.forget(p.getUUID());
             PlayerData d = PlayerData.get(p);
@@ -124,7 +124,7 @@ public class MissionTests {
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
         level.setDayTime(18000);
         ServerPlayer p = player(helper);
-        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
         p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         helper.assertTrue(Missions.all().size() == 8, "expected 8 missions, got " + Missions.all().size());
         helper.assertTrue(Oath.MENTOR.get().spawn(level, at, MobSpawnType.EVENT) != null, "mentor did not spawn");
