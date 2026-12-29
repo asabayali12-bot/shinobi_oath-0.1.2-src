@@ -16,7 +16,9 @@ public class PlayerData {
     public int eyeStage, jp, battleXp, duelWins, chapter, completed, spirit, cloak, trial;
     public int chakra = 100;
     public int skills;
-    public boolean scrollGiven;
+    public boolean scrollGiven, bountyActive;
+    public int bountyCount;
+    public long bountyDay;
     /** Что стоит в семи слотах, номера из Ability; 0 — пусто. */
     public int[] slots = {1, 2, 0, 0, 0, 0, 0};
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
@@ -47,6 +49,9 @@ public class PlayerData {
         d.control = t.getFloat("control");
         d.skills = t.getInt("skills");
         d.scrollGiven = t.getBoolean("scrollGiven");
+        d.bountyActive = t.getBoolean("bountyActive");
+        d.bountyCount = t.getInt("bountyCount");
+        d.bountyDay = t.getLong("bountyDay");
         if (t.contains("slot0")) for (int i = 0; i < 7; i++) d.slots[i] = t.getInt("slot" + i);
         d.quest = t.getInt("quest");
         d.step = t.getInt("step");
@@ -75,6 +80,9 @@ public class PlayerData {
         t.putFloat("control", control);
         t.putInt("skills", skills);
         t.putBoolean("scrollGiven", scrollGiven);
+        t.putBoolean("bountyActive", bountyActive);
+        t.putInt("bountyCount", bountyCount);
+        t.putLong("bountyDay", bountyDay);
         for (int i = 0; i < 7; i++) t.putInt("slot" + i, slots[i]);
         t.putInt("quest", quest);
         t.putInt("step", step);

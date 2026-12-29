@@ -19,7 +19,7 @@ jobs:
         env: { SHOTS: '1' }
         run: |
           mkdir -p run
-          printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\ntutorialStep:none\nlang:ru_ru\nrenderDistance:4\n' > run/options.txt
+          printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\ntutorialStep:none\nlang:ru_ru\nrenderDistance:8\n' > run/options.txt
           timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > client.log 2>&1 || true
       - name: Publish screenshots
         run: |

@@ -6,6 +6,9 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.village.VillageBuilder;
+import dev.shinobioath.village.VillageService;
+import net.minecraft.world.level.block.Blocks;
 import dev.shinobioath.ability.AbilityService;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -132,6 +135,29 @@ public class MissionTests {
         helper.assertTrue(PlayerData.get(p).slots[6] == 0, "slot not cleared");
         AbilityService.assign(p, 10, 2);
         helper.assertTrue(PlayerData.get(p).slots[2] == 0, "assigned a locked ability");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "village", timeoutTicks = 200)
+    public static void village(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4)).offset(200, 0, 200);
+        helper.assertTrue(!VillageBuilder.occupied(level, center), "empty area reported as occupied");
+        VillageBuilder.build(level, center);
+        helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.BOARD)).is(Blocks.LECTERN), "no mission board");
+        helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.SPRING)).is(Blocks.WATER), "no spring");
+        helper.assertTrue(VillageService.isBoard(level, center.offset(VillageBuilder.BOARD)), "board not recognised");
+        VillageService.useBoard(p);
+        for (int i = 0; i < VillageService.BOUNTY_GOAL; i++) {
+            var husk = EntityType.HUSK.create(level);
+            VillageService.onKill(p, husk);
+        }
+        PlayerData d = PlayerData.get(p);
+        helper.assertTrue(!d.bountyActive && d.jp == VillageService.BOUNTY_JP, "bounty not paid: " + d.jp);
+        VillageService.useBoard(p);
+        helper.assertTrue(!PlayerData.get(p).bountyActive, "second bounty on the same day");
         helper.succeed();
     }
 

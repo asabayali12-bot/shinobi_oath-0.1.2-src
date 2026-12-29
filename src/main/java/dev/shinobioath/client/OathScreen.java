@@ -32,6 +32,7 @@ public class OathScreen extends Screen {
                 .bounds(left, top + 74, 152, 20).build());
         addRenderableWidget(Button.builder(Component.literal("§dУмения и слоты"), b -> minecraft.setScreen(new AbilityScreen()))
                 .bounds(left + 156, top + 74, 152, 20).build());
+        add("Построить деревню шиноби", left, top + 100, 308, true, 3, 21);
         add("Позвать наставника", left, top + 164, 120, true, 3, 20);
         addRenderableWidget(Button.builder(Component.literal("Журнал"), b -> minecraft.setScreen(new JournalScreen()))
                 .bounds(left + 124, top + 164, 90, 20).build());

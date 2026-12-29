@@ -1,11 +1,6 @@
 package dev.shinobioath.test;
 
-import dev.shinobioath.client.AbilityScreen;
-import dev.shinobioath.client.ClientState;
 import dev.shinobioath.client.OathScreen;
-import dev.shinobioath.client.SkillScreen;
-import dev.shinobioath.data.PlayerData;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -40,35 +35,35 @@ public final class UiShots {
         }
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
         t++;
-        if (t == 100) {
+        var server = mc.getSingleplayerServer();
+        if (t == 60) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var level = p.serverLevel();
+            level.setDayTime(5000);
+            var top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.blockPosition());
+            var center = top.below().offset(0, 0, 30);
+            dev.shinobioath.village.VillageBuilder.build(level, center);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(level, center.getX() + 0.5, center.getY() + 30, center.getZ() + 36.5, 180.0f, 40.0f);
+        });
+        if (t == 80) {
             mc.setScreen(null);
-            var server = mc.getSingleplayerServer();
-            server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                PlayerData d = PlayerData.get(p);
-                d.clan = "ember";
-                d.eyeStage = 4;
-                d.jp = 460;
-                d.slots = new int[]{1, 2, 5, 6, 7, 9, 0};
-                d.save(p);
-            });
+            mc.options.hideGui = true;
         }
-        if (t == 200) shot(mc, "1_hud");
-        if (t == 201) mc.setScreen(new AbilityScreen());
-        if (t == 240) shot(mc, "2_slots");
-        if (t == 241) mc.setScreen(new SkillScreen());
-        if (t == 280) shot(mc, "3_tree");
-        if (t == 281) mc.setScreen(new OathScreen());
-        if (t == 320) shot(mc, "4_menu");
-        if (t == 321) {
-            mc.setScreen(null);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (t == 300) shot(mc, "1_village_above");
+        if (t == 301) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var c = dev.shinobioath.village.VillageData.get(p.serverLevel()).center();
+            p.teleportTo(p.serverLevel(), c.getX() + 0.5, c.getY() + 4, c.getZ() + 12.5, 180.0f, 8.0f);
+        });
+        if (t == 400) shot(mc, "2_square");
+        if (t == 401) {
+            mc.options.hideGui = false;
+            mc.setScreen(new OathScreen());
         }
-        for (int i = 0; i < 4; i++) {
-            if (t == 360 + i * 30) ClientState.animate(mc.player.getId(), i);
-            if (t == 368 + i * 30) shot(mc, "5_pose" + i);
-        }
-        if (t == 500) mc.stop();
+        if (t == 440) shot(mc, "3_menu");
+        if (t == 460) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

@@ -11,6 +11,9 @@ import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.ability.ClanAbility;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
+import dev.shinobioath.village.VillageService;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -62,6 +65,15 @@ public class Events {
     }
 
     @SubscribeEvent
+    public static void board(PlayerInteractEvent.RightClickBlock e) {
+        if (e.getHand() == InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer p
+                && VillageService.isBoard(p.serverLevel(), e.getPos())) {
+            VillageService.useBoard(p);
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         Entity direct = e.getSource().getDirectEntity();
         if (direct != null && direct.getPersistentData().contains(Jutsu.POWER)) {
@@ -99,6 +111,7 @@ public class Events {
         VesselService.tick(p);
         SkillService.apply(p);
         MissionService.tick(p);
+        VillageService.tick(p);
         PlayerData d = PlayerData.get(p);
         if (d.chakra < d.maxChakra()) {
             d.chakra = Math.min(d.maxChakra(), d.chakra + d.regen());
@@ -124,5 +137,6 @@ public class Events {
     public static void death(LivingDeathEvent e) {
         Story.onDeath(e.getEntity(), e.getSource());
         MissionService.onDeath(e.getEntity(), e.getSource());
+        if (e.getSource().getEntity() instanceof ServerPlayer p) VillageService.onKill(p, e.getEntity());
     }
 }
