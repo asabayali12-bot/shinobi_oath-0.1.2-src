@@ -100,6 +100,9 @@ public class MissionTests {
                 p.setYHeadRot(0);
                 p.setXRot(0);
                 var target = EntityType.HUSK.spawn(level, at.south(3), MobSpawnType.EVENT);
+                // цель всегда взрослая и на одном месте: детёныша взгляд по горизонтали не задевает
+                target.setBaby(false);
+                target.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, 0.0f, 0.0f);
                 d = PlayerData.get(p);
                 d.chakra = d.maxChakra();
                 d.save(p);
