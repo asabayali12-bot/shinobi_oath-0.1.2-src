@@ -6,6 +6,8 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.companion.Companion;
+import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.village.VillageBuilder;
 import dev.shinobioath.village.VillageService;
 import net.minecraft.world.level.block.Blocks;
@@ -163,6 +165,33 @@ public class MissionTests {
         VillageService.useBoard(p);
         helper.assertTrue(!PlayerData.get(p).bountyActive, "second bounty on the same day");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "companion", timeoutTicks = 600)
+    public static void companionFightsAndLevels(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        for (String name : new String[]{"kunai", "katana", "cleaver", "shuriken", "chakra_pill", "ninja_headband", "ninja_vest", "ninja_sandals"}) {
+            helper.assertTrue(level.getRecipeManager().byKey(new ResourceLocation("shinobi_oath", name)).isPresent(), "no recipe " + name);
+        }
+        CompanionService.toggle(p);
+        var found = level.getEntitiesOfClass(Companion.class, p.getBoundingBox().inflate(16.0), c -> p.getUUID().equals(c.owner()));
+        helper.assertTrue(found.size() == 1, "companion not summoned");
+        Companion c = found.get(0);
+        var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+        husk.setBaby(false);
+        husk.setNoAi(true);
+        husk.setHealth(6.0f);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!husk.isAlive(), "companion has not beaten the husk, health " + husk.getHealth());
+            helper.assertTrue(PlayerData.get(p).companionXp > 0, "no experience");
+            CompanionService.addXp(p, c, 1000);
+            helper.assertTrue(PlayerData.get(p).companionLevel >= 10 && c.getMainHandItem().is(Oath.CLEAVER.get()), "no level up");
+            helper.assertTrue(!c.hurt(p.damageSources().playerAttack(p), 5.0f), "owner can hurt companion");
+            CompanionService.toggle(p);
+            helper.assertTrue(c.isRemoved() && PlayerData.get(p).companionId.isEmpty(), "companion not dismissed");
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "L L",
+  "S S"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "item": "shinobi_oath:ninja_sandals",
+  "count": 1
+ }
+}

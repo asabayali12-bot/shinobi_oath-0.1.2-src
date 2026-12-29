@@ -12,6 +12,8 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.api.distmarker.Dist;
@@ -102,6 +104,8 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f, skin("mire_warden")));
         e.registerEntityRenderer(Oath.MENTOR.get(), c -> renderer(c, 1.0f, skin("mentor")));
+        e.registerEntityRenderer(Oath.COMPANION.get(), c -> renderer(c, 0.95f, skin("companion")));
+        e.registerEntityRenderer(Oath.THROWN_SHURIKEN.get(), ThrownItemRenderer::new);
         e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> renderer(c, 0.95f, skin("scholar")));
         e.registerEntityRenderer(Oath.REIGO.get(), c -> renderer(c, 1.1f, skin("reigo")));
         e.registerEntityRenderer(Oath.EXAMINER.get(), c -> renderer(c, 1.15f, skin("dark_examiner")));
@@ -110,6 +114,12 @@ public final class ClientSetup {
 
     private static <T extends Mob> HumanoidMobRenderer<T, HumanoidModel<T>> renderer(EntityRendererProvider.Context c, float size, ResourceLocation texture) {
         return new HumanoidMobRenderer<T, HumanoidModel<T>>(c, new HumanoidModel<>(c.bakeLayer(ModelLayers.PLAYER)), 0.5f * size) {
+            {
+                // броня на теле, как у игрока
+                addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(c.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                        new HumanoidModel<>(c.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), c.getModelManager()));
+            }
+
             @Override
             public ResourceLocation getTextureLocation(T e) {
                 return texture;

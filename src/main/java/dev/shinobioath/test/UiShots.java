@@ -28,7 +28,7 @@ public final class UiShots {
         Minecraft mc = Minecraft.getInstance();
         if (!started && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
             started = true;
-            mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false,
+            mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.SURVIVAL, false,
                     Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions);
             return;
@@ -43,27 +43,42 @@ public final class UiShots {
             var top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.blockPosition());
             var center = top.below().offset(0, 0, 30);
             dev.shinobioath.village.VillageBuilder.build(level, center);
-            p.getAbilities().flying = true;
-            p.onUpdateAbilities();
-            p.teleportTo(level, center.getX() + 0.5, center.getY() + 30, center.getZ() + 36.5, 180.0f, 40.0f);
+            p.teleportTo(level, center.getX() + 0.5, center.getY() + 1, center.getZ() + 4.5, 180.0f, 10.0f);
+            var inv = p.getInventory();
+            var items = new net.minecraft.world.item.Item[]{dev.shinobioath.Oath.KATANA.get(), dev.shinobioath.Oath.KUNAI.get(), dev.shinobioath.Oath.CLEAVER.get(),
+                    dev.shinobioath.Oath.SHURIKEN.get(), dev.shinobioath.Oath.CHAKRA_PILL.get(), dev.shinobioath.Oath.HEADBAND.get(),
+                    dev.shinobioath.Oath.VEST.get(), dev.shinobioath.Oath.SANDALS.get()};
+            for (int i = 0; i < items.length; i++) inv.setItem(i, new net.minecraft.world.item.ItemStack(items[i]));
+            inv.armor.set(3, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.HEADBAND.get()));
+            inv.armor.set(2, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.VEST.get()));
+            inv.armor.set(0, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.SANDALS.get()));
         });
-        if (t == 80) {
-            mc.setScreen(null);
-            mc.options.hideGui = true;
-        }
-        if (t == 300) shot(mc, "1_village_above");
-        if (t == 301) server.execute(() -> {
+        if (t == 80) mc.setScreen(null);
+        if (t == 100) server.execute(() -> {
             var p = server.getPlayerList().getPlayers().get(0);
-            var c = dev.shinobioath.village.VillageData.get(p.serverLevel()).center();
-            p.teleportTo(p.serverLevel(), c.getX() + 0.5, c.getY() + 4, c.getZ() + 12.5, 180.0f, 8.0f);
+            var d = dev.shinobioath.data.PlayerData.get(p);
+            d.companionLevel = 7;
+            d.save(p);
+            dev.shinobioath.companion.CompanionService.toggle(p);
+            var c = p.serverLevel().getEntitiesOfClass(dev.shinobioath.companion.Companion.class, p.getBoundingBox().inflate(8.0)).get(0);
+            c.setNoAi(true);
+            c.moveTo(p.getX() + 1.3, p.getY(), p.getZ() - 1.8, 0.0f, 0.0f);
+            c.setYHeadRot(0.0f);
+            c.setYBodyRot(0.0f);
         });
-        if (t == 400) shot(mc, "2_square");
-        if (t == 401) {
-            mc.options.hideGui = false;
-            mc.setScreen(new OathScreen());
+        if (t == 200) shot(mc, "1_companion");
+        if (t == 201) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        if (t == 260) shot(mc, "2_armor_katana");
+        if (t == 261) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.player.getInventory().selected = 2;
         }
-        if (t == 440) shot(mc, "3_menu");
-        if (t == 460) mc.stop();
+        if (t == 300) shot(mc, "3_cleaver");
+        if (t == 301) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (t == 340) shot(mc, "4_inventory");
+        if (t == 341) mc.setScreen(new OathScreen());
+        if (t == 380) shot(mc, "5_menu");
+        if (t == 400) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

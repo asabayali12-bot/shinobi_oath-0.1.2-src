@@ -3,6 +3,7 @@ package dev.shinobioath.net;
 import dev.shinobioath.client.ClientState;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.story.Story;
+import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.village.VillageService;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.ability.AbilityService;
@@ -16,7 +17,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "8";
+    private static final String V = "9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -44,6 +45,7 @@ public final class Net {
         if (value >= 1 && value <= 4) Story.start(p, value);
         else if (value == 20) MissionService.callMentor(p);
         else if (value == 21) VillageService.requestBuild(p);
+        else if (value == 22) CompanionService.toggle(p);
     }
 
     public static void animate(ServerPlayer p, int animation) {

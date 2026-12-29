@@ -1,6 +1,7 @@
 package dev.shinobioath.story;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.companion.Companion;
 import dev.shinobioath.boss.MireWarden;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
@@ -66,7 +67,7 @@ public final class Story {
 
     public static void onDeath(LivingEntity dead, DamageSource source) {
         // getKillCredit учитывает убийства огнём и иссушением
-        LivingEntity killer = source.getEntity() instanceof LivingEntity l ? l : dead.getKillCredit();
+        LivingEntity killer = Companion.credit(source.getEntity()) instanceof LivingEntity l ? l : dead.getKillCredit();
         if (!(killer instanceof ServerPlayer p) || dead == p) return;
         if (dead instanceof ServerPlayer) {
             StormEye.addXp(p, 3);

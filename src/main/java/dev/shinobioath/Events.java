@@ -1,6 +1,8 @@
 package dev.shinobioath;
 
 import dev.shinobioath.command.OathCommand;
+import dev.shinobioath.companion.Companion;
+import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.jutsu.Jutsu;
@@ -137,6 +139,9 @@ public class Events {
     public static void death(LivingDeathEvent e) {
         Story.onDeath(e.getEntity(), e.getSource());
         MissionService.onDeath(e.getEntity(), e.getSource());
-        if (e.getSource().getEntity() instanceof ServerPlayer p) VillageService.onKill(p, e.getEntity());
+        if (Companion.credit(e.getSource().getEntity()) instanceof ServerPlayer p) {
+            VillageService.onKill(p, e.getEntity());
+            CompanionService.onKill(p, e.getEntity());
+        }
     }
 }

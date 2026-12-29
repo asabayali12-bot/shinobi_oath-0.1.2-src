@@ -1,6 +1,7 @@
 package dev.shinobioath.mission;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.companion.Companion;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
 import net.minecraft.core.BlockPos;
@@ -185,7 +186,7 @@ public final class MissionService {
     public static void onDeath(LivingEntity dead, DamageSource source) {
         String id = dead.getPersistentData().getString(TAG);
         if (id.isEmpty() || !(dead.level() instanceof ServerLevel level)) return;
-        LivingEntity killer = source.getEntity() instanceof LivingEntity l ? l : dead.getKillCredit();
+        LivingEntity killer = Companion.credit(source.getEntity()) instanceof LivingEntity l ? l : dead.getKillCredit();
         if (!(killer instanceof ServerPlayer)) return;
         for (ServerPlayer p : level.players()) {
             if (p.distanceTo(dead) > TEAM) continue;

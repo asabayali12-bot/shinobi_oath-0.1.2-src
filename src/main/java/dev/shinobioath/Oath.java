@@ -6,6 +6,11 @@ import dev.shinobioath.boss.Reigo;
 import dev.shinobioath.mission.Mentor;
 import dev.shinobioath.mission.Scholar;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.companion.Companion;
+import dev.shinobioath.item.*;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 import dev.shinobioath.skill.FateScroll;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -45,6 +50,19 @@ public class Oath {
     public static final RegistryObject<EntityType<Reigo>> REIGO = ENTITIES.register("reigo",
             () -> EntityType.Builder.of(Reigo::new, MobCategory.MONSTER).sized(0.6f, 1.95f).build("reigo"));
 
+    public static final RegistryObject<Item> KUNAI = ITEMS.register("kunai", () -> new SwordItem(Tiers.IRON, 1, -1.6f, new Item.Properties()));
+    public static final RegistryObject<Item> KATANA = ITEMS.register("katana", () -> new SwordItem(Tiers.IRON, 4, -2.0f, new Item.Properties().durability(700)));
+    public static final RegistryObject<Item> CLEAVER = ITEMS.register("cleaver", () -> new SwordItem(Tiers.IRON, 8, -3.2f, new Item.Properties().durability(900)));
+    public static final RegistryObject<Item> SHURIKEN = ITEMS.register("shuriken", () -> new ShurikenItem(new Item.Properties()));
+    public static final RegistryObject<Item> CHAKRA_PILL = ITEMS.register("chakra_pill", () -> new ChakraPill(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> HEADBAND = ITEMS.register("ninja_headband", () -> new ArmorItem(NinjaArmor.INSTANCE, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> VEST = ITEMS.register("ninja_vest", () -> new ArmorItem(NinjaArmor.INSTANCE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> SANDALS = ITEMS.register("ninja_sandals", () -> new ArmorItem(NinjaArmor.INSTANCE, ArmorItem.Type.BOOTS, new Item.Properties()));
+    public static final RegistryObject<EntityType<Companion>> COMPANION = ENTITIES.register("companion",
+            () -> EntityType.Builder.of(Companion::new, MobCategory.MISC).sized(0.6f, 1.95f).build("companion"));
+    public static final RegistryObject<EntityType<ThrownShuriken>> THROWN_SHURIKEN = ENTITIES.register("shuriken",
+            () -> EntityType.Builder.<ThrownShuriken>of(ThrownShuriken::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(4).updateInterval(10).build("shuriken"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -57,11 +75,15 @@ public class Oath {
 
     private void creativeTab(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(FATE_SCROLL);
+        if (e.getTabKey() == CreativeModeTabs.COMBAT) {
+            for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
+        }
     }
 
     private void attributes(EntityAttributeCreationEvent e) {
         e.put(WARDEN.get(), MireWarden.attributes().build());
         e.put(MENTOR.get(), Mentor.attributes().build());
+        e.put(COMPANION.get(), Companion.attributes().build());
         e.put(SCHOLAR.get(), Scholar.attributes().build());
         e.put(REIGO.get(), Reigo.attributes().build());
         e.put(EXAMINER.get(), DarkExaminer.attributes().build());

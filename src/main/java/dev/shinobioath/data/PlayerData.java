@@ -18,7 +18,9 @@ public class PlayerData {
     public int skills;
     public boolean scrollGiven, bountyActive;
     public int bountyCount;
-    public long bountyDay;
+    public long bountyDay, companionDownUntil;
+    public int companionLevel, companionXp;
+    public String companionId = "";
     /** Что стоит в семи слотах, номера из Ability; 0 — пусто. */
     public int[] slots = {1, 2, 0, 0, 0, 0, 0};
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
@@ -52,6 +54,10 @@ public class PlayerData {
         d.bountyActive = t.getBoolean("bountyActive");
         d.bountyCount = t.getInt("bountyCount");
         d.bountyDay = t.getLong("bountyDay");
+        d.companionLevel = t.getInt("companionLevel");
+        d.companionXp = t.getInt("companionXp");
+        d.companionId = t.getString("companionId");
+        d.companionDownUntil = t.getLong("companionDown");
         if (t.contains("slot0")) for (int i = 0; i < 7; i++) d.slots[i] = t.getInt("slot" + i);
         d.quest = t.getInt("quest");
         d.step = t.getInt("step");
@@ -83,6 +89,10 @@ public class PlayerData {
         t.putBoolean("bountyActive", bountyActive);
         t.putInt("bountyCount", bountyCount);
         t.putLong("bountyDay", bountyDay);
+        t.putInt("companionLevel", companionLevel);
+        t.putInt("companionXp", companionXp);
+        t.putString("companionId", companionId);
+        t.putLong("companionDown", companionDownUntil);
         for (int i = 0; i < 7; i++) t.putInt("slot" + i, slots[i]);
         t.putInt("quest", quest);
         t.putInt("step", step);
