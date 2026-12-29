@@ -77,14 +77,24 @@ public final class AbilityService {
         PlayerData d = PlayerData.get(p);
         if (!d.learned(ability)) return;
         int current = -1;
-        for (int i = 0; i < SLOTS; i++) {
-            if (d.slots[i] == ability) {
-                current = i;
-                d.slots[i] = 0;
+        for (int i = 0; i < SLOTS; i++) if (d.slots[i] == ability) current = i;
+        if (current < 0) {
+            d.slots[Math.max(0, freeSlot(d))] = ability;
+        } else {
+            d.slots[current] = 0;
+            if (current + 1 < SLOTS) {
+                // занятая клавиша не пропадает: умения меняются местами
+                d.slots[current] = d.slots[current + 1];
+                d.slots[current + 1] = ability;
             }
         }
-        if (current + 1 < SLOTS) d.slots[current + 1] = ability;
         d.save(p);
+    }
+
+    /** Первая свободная клавиша или -1. */
+    public static int freeSlot(PlayerData d) {
+        for (int i = 0; i < SLOTS; i++) if (d.slots[i] == 0) return i;
+        return -1;
     }
 
     /** Остаток перезарядки для экрана, в тиках. */

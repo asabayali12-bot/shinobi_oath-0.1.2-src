@@ -1,5 +1,6 @@
 package dev.shinobioath.skill;
 
+import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.data.PlayerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.Arrays;
 import java.util.UUID;
 
 public final class SkillService {
@@ -28,6 +30,9 @@ public final class SkillService {
         }
         d.jp -= s.cost;
         d.skills |= 1 << index;
+        int ability = s == Skill.ABILITY_2 ? 3 : s == Skill.ABILITY_3 ? 4 : 0;
+        int free = AbilityService.freeSlot(d);
+        if (ability > 0 && free >= 0 && Arrays.stream(d.slots).noneMatch(v -> v == ability)) d.slots[free] = ability;
         d.save(p);
         apply(p);
     }
