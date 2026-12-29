@@ -50,6 +50,7 @@ public final class AbilityService {
         if (ability == 1) {
             Jutsu j = Jutsu.of(d.element);
             if (j == null || !j.cast(p)) return;
+            d = PlayerData.get(p);
             cooldown = ELEMENT_COOLDOWN;
         } else {
             ClanAbility a = ClanAbility.of(Clan.byId(d.clan), ability - 1);
@@ -68,7 +69,7 @@ public final class AbilityService {
             say(p, a.title);
         }
         ready[ability] = now + cooldown * 20L;
-        PlayerData.get(p).save(p);
+        d.save(p);
     }
 
     /** Назначить умение на следующую клавишу по кругу: Z, X, C, V, никуда. */
