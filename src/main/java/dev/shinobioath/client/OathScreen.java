@@ -31,8 +31,11 @@ public class OathScreen extends Screen {
         add("Щит Ока [R]", left, top + 100, 100, d.eyeStage >= 4, 1, 4);
         add("Покров [N]", left + 104, top + 100, 100, d.spirit > 0, 2, 0);
         add("Взрыв [U]", left + 208, top + 100, 100, d.cloak >= 3, 2, 1);
+        add("Позвать наставника", left, top + 164, 120, true, 3, 20);
+        addRenderableWidget(Button.builder(Component.literal("Журнал"), b -> minecraft.setScreen(new JournalScreen()))
+                .bounds(left + 124, top + 164, 90, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> onClose())
-                .bounds(width / 2 - 50, top + 164, 100, 20).build());
+                .bounds(left + 218, top + 164, 90, 20).build());
     }
 
     private void add(String text, int x, int y, int w, boolean active, int kind, int value) {

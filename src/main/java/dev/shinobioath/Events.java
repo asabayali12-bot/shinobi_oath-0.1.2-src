@@ -3,12 +3,15 @@ package dev.shinobioath;
 import dev.shinobioath.command.OathCommand;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.mission.MissionService;
+import dev.shinobioath.mission.Missions;
 import dev.shinobioath.seal.SealService;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -21,6 +24,11 @@ public class Events {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         OathCommand.register(e.getDispatcher());
+    }
+
+    @SubscribeEvent
+    public static void reload(AddReloadListenerEvent e) {
+        e.addListener(new Missions());
     }
 
     @SubscribeEvent
@@ -54,6 +62,7 @@ public class Events {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 20 != 0 || !p.isAlive()) return;
         StormEye.tick(p);
         VesselService.tick(p);
+        MissionService.tick(p);
         PlayerData d = PlayerData.get(p);
         if (d.chakra < d.maxChakra()) {
             d.chakra = Math.min(d.maxChakra(), d.chakra + d.regen());
@@ -78,5 +87,6 @@ public class Events {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         Story.onDeath(e.getEntity(), e.getSource());
+        MissionService.onDeath(e.getEntity(), e.getSource());
     }
 }

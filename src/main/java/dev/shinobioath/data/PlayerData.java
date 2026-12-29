@@ -1,5 +1,6 @@
 package dev.shinobioath.data;
 
+import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.net.Net;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,8 @@ public class PlayerData {
     public boolean elementChosen;
     public int eyeStage, jp, battleXp, duelWins, chapter, completed, spirit, cloak, trial;
     public int chakra = 100;
+    /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
+    public int quest, step, count, targetX, targetZ;
     public float control = 50.0f;
 
     public static PlayerData get(ServerPlayer p) {
@@ -35,6 +38,11 @@ public class PlayerData {
         d.cloak = t.getInt("cloak");
         d.trial = t.getInt("trial");
         d.control = t.getFloat("control");
+        d.quest = t.getInt("quest");
+        d.step = t.getInt("step");
+        d.count = t.getInt("count");
+        d.targetX = t.getInt("targetX");
+        d.targetZ = t.getInt("targetZ");
         return d;
     }
 
@@ -55,13 +63,20 @@ public class PlayerData {
         t.putInt("cloak", cloak);
         t.putInt("trial", trial);
         t.putFloat("control", control);
+        t.putInt("quest", quest);
+        t.putInt("step", step);
+        t.putInt("count", count);
+        t.putInt("targetX", targetX);
+        t.putInt("targetZ", targetZ);
         return t;
     }
 
     public void save(ServerPlayer p) {
         CompoundTag t = write();
         p.getPersistentData().put("shinobi_oath", t);
-        Net.sync(p, t);
+        CompoundTag sent = t.copy();
+        MissionService.journal(this, sent);
+        Net.sync(p, sent);
     }
 
     public int maxChakra() { return clan.equals("ember") ? 200 : 100; }

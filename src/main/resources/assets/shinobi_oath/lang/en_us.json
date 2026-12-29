@@ -14,5 +14,7 @@
   "key.shinobi_oath.shield": "Eye shield",
   "key.shinobi_oath.cloak": "Spirit cloak",
   "key.shinobi_oath.burst": "Cloak burst",
-  "key.shinobi_oath.menu": "Shinobi menu"
+  "key.shinobi_oath.menu": "Shinobi menu",
+  "entity.shinobi_oath.mentor": "Mentor",
+  "entity.shinobi_oath.dark_examiner": "Dark Examiner"
 }

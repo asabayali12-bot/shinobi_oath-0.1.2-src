@@ -1,6 +1,6 @@
-# Shinobi Oath 0.1.2 (Forge 1.20.1)
+# Shinobi Oath 0.2.0 (Forge 1.20.1)
 
-Исходники восстановлены из jar 0.1.0 и исправлены. **Этот код ещё не компилировался и не запускался.**
+Готовые jar лежат на странице Releases. Миссии: src/main/resources/data/shinobi_oath/missions.
 
 ## Сборка на своём компьютере
 Нужны JDK 17 и Gradle 8.8: в папке проекта `gradle build`. Jar появится в `build/libs`.

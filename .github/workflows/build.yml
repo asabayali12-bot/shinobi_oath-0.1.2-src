@@ -12,10 +12,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.8' }
       - run: gradle build --no-daemon
+      - name: Server tests
+        run: gradle runGameTestServer --no-daemon
       - uses: actions/upload-artifact@v4
         with: { name: mod-jar, path: build/libs/*.jar }
       - name: Publish jar as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "Shinobi Oath 0.1.2" --notes "Forge 1.20.1. Положите jar в папку mods."
+          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "Shinobi Oath 0.2.0" --notes "Forge 1.20.1. Положите jar в папку mods."

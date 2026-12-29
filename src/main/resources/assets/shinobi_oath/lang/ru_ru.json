@@ -14,5 +14,7 @@
   "key.shinobi_oath.shield": "Щит Ока",
   "key.shinobi_oath.cloak": "Покров духа",
   "key.shinobi_oath.burst": "Взрыв покрова",
-  "key.shinobi_oath.menu": "Меню шиноби"
+  "key.shinobi_oath.menu": "Меню шиноби",
+  "entity.shinobi_oath.mentor": "Наставник",
+  "entity.shinobi_oath.dark_examiner": "Тёмный экзаменатор"
 }

@@ -4,6 +4,7 @@ import dev.shinobioath.client.ClientState;
 import dev.shinobioath.command.OathCommand;
 import dev.shinobioath.story.Story;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.seal.SealService;
 import dev.shinobioath.spirit.VesselService;
 import net.minecraft.nbt.CompoundTag;
@@ -16,7 +17,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "3";
+    private static final String V = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -38,6 +39,7 @@ public final class Net {
 
     private static void menu(ServerPlayer p, int value) {
         if (value >= 1 && value <= 4) Story.start(p, value);
+        else if (value == 20) MissionService.callMentor(p);
         else if (value == 10) OathCommand.element(p, "fire");
         else if (value == 11) OathCommand.element(p, "wind");
     }

@@ -1,6 +1,8 @@
 package dev.shinobioath;
 
+import dev.shinobioath.boss.DarkExaminer;
 import dev.shinobioath.boss.MireWarden;
+import dev.shinobioath.mission.Mentor;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.spirit.SpiritEntity;
 import net.minecraft.world.entity.EntityType;
@@ -23,6 +25,11 @@ public class Oath {
     public static final RegistryObject<EntityType<SpiritEntity>> SPIRIT = ENTITIES.register("spirit",
             () -> EntityType.Builder.of(SpiritEntity::new, MobCategory.MONSTER).sized(1.5f, 4.5f).build("spirit"));
 
+    public static final RegistryObject<EntityType<Mentor>> MENTOR = ENTITIES.register("mentor",
+            () -> EntityType.Builder.of(Mentor::new, MobCategory.MISC).sized(0.6f, 1.95f).build("mentor"));
+    public static final RegistryObject<EntityType<DarkExaminer>> EXAMINER = ENTITIES.register("dark_examiner",
+            () -> EntityType.Builder.of(DarkExaminer::new, MobCategory.MONSTER).sized(0.6f, 1.95f).build("dark_examiner"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -33,6 +40,8 @@ public class Oath {
 
     private void attributes(EntityAttributeCreationEvent e) {
         e.put(WARDEN.get(), MireWarden.attributes().build());
+        e.put(MENTOR.get(), Mentor.attributes().build());
+        e.put(EXAMINER.get(), DarkExaminer.attributes().build());
         e.put(SPIRIT.get(), SpiritEntity.attributes().build());
     }
 }

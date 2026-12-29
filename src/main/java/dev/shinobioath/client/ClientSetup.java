@@ -87,20 +87,32 @@ public final class ClientSetup {
             Font font = Minecraft.getInstance().font;
             g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage + "  Печати " + (page + 1) + "/3", 8, 8, 0x66CCFF);
             if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 20, 0xFFAA33);
+            if (!ClientState.title.isEmpty()) {
+                String line = ClientState.goal;
+                var player = Minecraft.getInstance().player;
+                if (ClientState.marker && player != null) {
+                    double dx = d.targetX + 0.5 - player.getX(), dz = d.targetZ + 0.5 - player.getZ();
+                    line += "  (X " + d.targetX + ", Z " + d.targetZ + ", " + (int) Math.sqrt(dx * dx + dz * dz) + " бл.)";
+                }
+                g.drawString(font, ClientState.title, 8, 36, 0xFFD966);
+                g.drawString(font, line, 8, 48, 0xFFFFFF);
+            }
         });
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
-        e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f));
-        e.registerEntityRenderer(Oath.SPIRIT.get(), c -> renderer(c, 2.5f));
+        e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f, skin("mire_warden")));
+        e.registerEntityRenderer(Oath.MENTOR.get(), c -> renderer(c, 1.0f, skin("mentor")));
+        e.registerEntityRenderer(Oath.EXAMINER.get(), c -> renderer(c, 1.15f, skin("dark_examiner")));
+        e.registerEntityRenderer(Oath.SPIRIT.get(), c -> renderer(c, 2.5f, new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png")));
     }
 
-    private static <T extends Mob> HumanoidMobRenderer<T, HumanoidModel<T>> renderer(EntityRendererProvider.Context c, float size) {
+    private static <T extends Mob> HumanoidMobRenderer<T, HumanoidModel<T>> renderer(EntityRendererProvider.Context c, float size, ResourceLocation texture) {
         return new HumanoidMobRenderer<T, HumanoidModel<T>>(c, new HumanoidModel<>(c.bakeLayer(ModelLayers.PLAYER)), 0.5f * size) {
             @Override
             public ResourceLocation getTextureLocation(T e) {
-                return new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png");
+                return texture;
             }
 
             @Override
@@ -108,6 +120,10 @@ public final class ClientSetup {
                 pose.scale(size, size, size);
             }
         };
+    }
+
+    private static ResourceLocation skin(String name) {
+        return new ResourceLocation("shinobi_oath", "textures/entity/" + name + ".png");
     }
 
     private static KeyMapping key(String name, int code) {
