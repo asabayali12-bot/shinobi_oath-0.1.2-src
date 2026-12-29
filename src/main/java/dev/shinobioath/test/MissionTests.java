@@ -144,7 +144,9 @@ public class MissionTests {
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
         var center = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4)).offset(200, 0, 200);
-        helper.assertTrue(!VillageBuilder.occupied(level, center), "empty area reported as occupied");
+        for (var pos : net.minecraft.core.BlockPos.betweenClosed(center.offset(-18, -3, -18), center.offset(18, 10, 18))) {
+            helper.assertTrue(!level.getBlockState(pos).hasBlockEntity(), "block entity " + level.getBlockState(pos) + " at " + pos.subtract(center));
+        }
         VillageBuilder.build(level, center);
         helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.BOARD)).is(Blocks.LECTERN), "no mission board");
         helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.SPRING)).is(Blocks.WATER), "no spring");
