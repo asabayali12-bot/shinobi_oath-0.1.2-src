@@ -22,7 +22,7 @@ public final class SkillService {
         Skill s = Skill.values()[index];
         PlayerData d = PlayerData.get(p);
         if (s.owned(d.skills) || !s.unlocked(d.skills) || d.jp < s.cost) return;
-        if (s.branch == 3 && Clan.byId(d.clan) == null) {
+        if (s.branch >= 3 && Clan.byId(d.clan) == null) {
             p.sendSystemMessage(Component.literal("Сначала откройте свиток клана"));
             return;
         }

@@ -3,6 +3,7 @@ package dev.shinobioath.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.shinobioath.Oath;
+import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.net.Net;
 import net.minecraft.client.KeyMapping;
@@ -26,15 +27,12 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = "shinobi_oath", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
-    private static final KeyMapping[] SEALS = {key("seal1", 90), key("seal2", 88), key("seal3", 67), key("seal4", 86)};
-    private static final KeyMapping NEXT = key("page", 66);
+    private static final KeyMapping[] SLOTS = {key("ability1", 90), key("ability2", 88), key("ability3", 67), key("ability4", 86)};
     private static final KeyMapping[] EYE = {key("genjutsu", 71), key("flame", 72), key("step", 74), key("copy", 75)};
     private static final KeyMapping SHIELD = key("shield", 82);
     private static final KeyMapping CLOAK = key("cloak", 78);
     private static final KeyMapping BURST = key("burst", 85);
     private static final KeyMapping MENU = key("menu", 77);
-    private static int page;
-    private static int idle;
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
@@ -43,9 +41,8 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        for (KeyMapping k : SEALS) e.register(k);
+        for (KeyMapping k : SLOTS) e.register(k);
         for (KeyMapping k : EYE) e.register(k);
-        e.register(NEXT);
         e.register(SHIELD);
         e.register(CLOAK);
         e.register(BURST);
@@ -54,17 +51,9 @@ public final class ClientSetup {
 
     private static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
-        // через 4 секунды без печатей возвращаемся на первую страницу
-        if (++idle > 80) page = 0;
-        while (NEXT.consumeClick()) {
-            page = (page + 1) % 3;
-            idle = 0;
-        }
+        for (int i = 1; i <= 4; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
         for (int i = 0; i < 4; ++i) {
-            while (SEALS[i].consumeClick()) {
-                send(0, page * 4 + i);
-                idle = 0;
-            }
+            while (SLOTS[i].consumeClick()) send(0, i);
             while (EYE[i].consumeClick()) send(1, i);
         }
         while (MENU.consumeClick()) {
@@ -85,8 +74,15 @@ public final class ClientSetup {
             if (Minecraft.getInstance().options.hideGui) return;
             PlayerData d = ClientState.data;
             Font font = Minecraft.getInstance().font;
-            g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage + "  Печати " + (page + 1) + "/3", 8, 8, 0x66CCFF);
+            g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage, 8, 8, 0x66CCFF);
             if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 20, 0xFFAA33);
+            for (int i = 0; i < 4; i++) {
+                int ability = d.slots[i];
+                if (ability == 0 || !d.learned(ability)) continue;
+                int left = (ClientState.cooldown[ability] + 19) / 20;
+                String text = "[" + SLOTS[i].getTranslatedKeyMessage().getString() + "] " + AbilityService.title(d, ability) + (left > 0 ? "  " + left + " с" : "");
+                g.drawString(font, text, 8, height - 110 + i * 11, left > 0 ? 0x888888 : 0xFFFFFF);
+            }
             if (!ClientState.title.isEmpty()) {
                 String line = ClientState.goal;
                 var player = Minecraft.getInstance().player;

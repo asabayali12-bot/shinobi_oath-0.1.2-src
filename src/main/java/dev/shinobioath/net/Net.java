@@ -5,7 +5,7 @@ import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.story.Story;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.mission.MissionService;
-import dev.shinobioath.seal.SealService;
+import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.spirit.VesselService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -17,7 +17,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "5";
+    private static final String V = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -30,11 +30,12 @@ public final class Net {
                 .consumerMainThread((msg, ctx) -> {
                     ServerPlayer p = ctx.get().getSender();
                     if (p == null || p.isSpectator() || !p.isAlive()) return;
-                    if (msg.kind() == 0) SealService.add(p, msg.value());
+                    if (msg.kind() == 0) AbilityService.use(p, msg.value());
                     else if (msg.kind() == 1) StormEye.use(p, msg.value());
                     else if (msg.kind() == 2) VesselService.key(p, msg.value());
                     else if (msg.kind() == 3) menu(p, msg.value());
                     else if (msg.kind() == 4) SkillService.buy(p, msg.value());
+                    else if (msg.kind() == 5) AbilityService.cycle(p, msg.value());
                 }).add();
     }
 

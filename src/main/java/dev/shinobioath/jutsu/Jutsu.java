@@ -1,7 +1,6 @@
 package dev.shinobioath.jutsu;
 
 import dev.shinobioath.data.PlayerData;
-import dev.shinobioath.seal.Seal;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -22,7 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public enum Jutsu {
-    EMBER_SPHERE("fire", 25, Seal.SNAKE, Seal.SHEEP, Seal.TIGER) {
+    EMBER_SPHERE("fire", 25, "Огненный шар") {
         @Override
         protected void run(ServerPlayer p, float power) {
             Vec3 dir = p.getLookAngle();
@@ -33,7 +32,7 @@ public enum Jutsu {
             p.serverLevel().addFreshEntity(ball);
         }
     },
-    GALE_PALM("wind", 20, Seal.DOG, Seal.BOAR) {
+    GALE_PALM("wind", 20, "Ладонь бури") {
         @Override
         protected void run(ServerPlayer p, float power) {
             Vec3 dir = p.getLookAngle();
@@ -45,7 +44,7 @@ public enum Jutsu {
             }
         }
     },
-    TIDE_WAVE("water", 25, Seal.TIGER, Seal.OX) {
+    TIDE_WAVE("water", 25, "Волна прилива") {
         @Override
         protected void run(ServerPlayer p, float power) {
             p.clearFire();
@@ -58,7 +57,7 @@ public enum Jutsu {
             p.serverLevel().sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.5, p.getZ(), 400, 3.0, 0.5, 3.0, 0.3);
         }
     },
-    STONE_SPIKES("earth", 25, Seal.RAT, Seal.DOG) {
+    STONE_SPIKES("earth", 25, "Каменные шипы") {
         @Override
         protected void run(ServerPlayer p, float power) {
             Vec3 flat = p.getLookAngle().multiply(1, 0, 1).normalize();
@@ -73,7 +72,7 @@ public enum Jutsu {
             }
         }
     },
-    SKY_STRIKE("lightning", 35, Seal.RABBIT, Seal.MONKEY) {
+    SKY_STRIKE("lightning", 35, "Удар с неба") {
         @Override
         protected void run(ServerPlayer p, float power) {
             Vec3 start = p.getEyePosition();
@@ -100,25 +99,25 @@ public enum Jutsu {
     }
 
     private final int cost;
-    private final List<Seal> sequence;
+    public final String title;
 
-    Jutsu(String element, int cost, Seal... seals) {
+    Jutsu(String element, int cost, String title) {
         this.element = element;
         this.cost = cost;
-        this.sequence = List.of(seals);
+        this.title = title;
     }
 
     protected abstract void run(ServerPlayer p, float power);
 
-    public void cast(ServerPlayer p) {
+    public boolean cast(ServerPlayer p) {
         PlayerData d = PlayerData.get(p);
         if (!d.element.equals(element)) {
             p.displayClientMessage(Component.literal("Чужая стихия"), true);
-            return;
+            return false;
         }
         if (!d.spend(d.jutsuCost(cost))) {
             p.displayClientMessage(Component.literal("Не хватает чакры"), true);
-            return;
+            return false;
         }
         d.save(p);
         run(p, d.jutsuPower());
@@ -129,6 +128,7 @@ public enum Jutsu {
             o.copied = name();
             o.save(other);
         }
+        return true;
     }
 
     public void replay(ServerPlayer p) {
@@ -140,11 +140,7 @@ public enum Jutsu {
 
     public String element() { return element; }
 
-    public static Jutsu find(List<Seal> s) {
-        return Arrays.stream(values()).filter(j -> j.sequence.equals(s)).findFirst().orElse(null);
-    }
-
-    public static boolean isPrefix(List<Seal> s) {
-        return Arrays.stream(values()).anyMatch(j -> j.sequence.size() >= s.size() && j.sequence.subList(0, s.size()).equals(s));
+    public static Jutsu of(String element) {
+        return Arrays.stream(values()).filter(k -> k.element.equals(element)).findFirst().orElse(null);
     }
 }

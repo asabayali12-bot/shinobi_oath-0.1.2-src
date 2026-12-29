@@ -1,7 +1,9 @@
 package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
+import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.skill.Clan;
 import dev.shinobioath.skill.Skill;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,8 @@ public class PlayerData {
     public int chakra = 100;
     public int skills;
     public boolean scrollGiven;
+    /** Что назначено на клавиши Z X C V: 0 — пусто, 1 — стихия, 2–4 — способности клана. */
+    public int[] slots = {1, 2, 0, 0};
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
     public int quest, step, count, targetX, targetZ;
     public float control = 50.0f;
@@ -43,6 +47,7 @@ public class PlayerData {
         d.control = t.getFloat("control");
         d.skills = t.getInt("skills");
         d.scrollGiven = t.getBoolean("scrollGiven");
+        if (t.contains("slot0")) for (int i = 0; i < 4; i++) d.slots[i] = t.getInt("slot" + i);
         d.quest = t.getInt("quest");
         d.step = t.getInt("step");
         d.count = t.getInt("count");
@@ -70,6 +75,7 @@ public class PlayerData {
         t.putFloat("control", control);
         t.putInt("skills", skills);
         t.putBoolean("scrollGiven", scrollGiven);
+        for (int i = 0; i < 4; i++) t.putInt("slot" + i, slots[i]);
         t.putInt("quest", quest);
         t.putInt("step", step);
         t.putInt("count", count);
@@ -83,7 +89,14 @@ public class PlayerData {
         p.getPersistentData().put("shinobi_oath", t);
         CompoundTag sent = t.copy();
         MissionService.journal(this, sent);
+        AbilityService.cooldowns(p, sent);
         Net.sync(p, sent);
+    }
+
+    public boolean learned(int ability) {
+        if (ability == 1) return true;
+        if (Clan.byId(clan) == null) return false;
+        return ability == 2 || ability == 3 && Skill.ABILITY_2.owned(skills) || ability == 4 && Skill.ABILITY_3.owned(skills);
     }
 
     public int clanRank() { return (Skill.CLAN_1.owned(skills) ? 1 : 0) + (Skill.CLAN_2.owned(skills) ? 1 : 0); }

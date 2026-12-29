@@ -7,7 +7,8 @@ import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
-import dev.shinobioath.seal.SealService;
+import dev.shinobioath.ability.AbilityService;
+import dev.shinobioath.ability.ClanAbility;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,6 +53,15 @@ public class Events {
     }
 
     @SubscribeEvent
+    public static void expire(LivingEvent.LivingTickEvent e) {
+        LivingEntity entity = e.getEntity();
+        var data = entity.getPersistentData();
+        if (!entity.level().isClientSide && data.contains(ClanAbility.EXPIRES) && entity.level().getGameTime() >= data.getLong(ClanAbility.EXPIRES)) {
+            entity.discard();
+        }
+    }
+
+    @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         Entity direct = e.getSource().getDirectEntity();
         if (direct != null && direct.getPersistentData().contains(Jutsu.POWER)) {
@@ -67,7 +78,7 @@ public class Events {
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         StormEye.forget(e.getEntity().getUUID());
-        SealService.forget(e.getEntity().getUUID());
+        AbilityService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {

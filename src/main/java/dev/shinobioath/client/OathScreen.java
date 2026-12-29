@@ -29,7 +29,9 @@ public class OathScreen extends Screen {
             add(CHAPTERS[i] + (done ? " ✔" : ""), left + (i % 2) * 156, top + 20 + (i / 2) * 22, 152, open, 3, chapter);
         }
         addRenderableWidget(Button.builder(Component.literal("§6Дерево навыков"), b -> minecraft.setScreen(new SkillScreen()))
-                .bounds(left, top + 74, 308, 20).build());
+                .bounds(left, top + 74, 152, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§dУмения и клавиши"), b -> minecraft.setScreen(new AbilityScreen()))
+                .bounds(left + 156, top + 74, 152, 20).build());
         add("Щит Ока [R]", left, top + 100, 100, d.eyeStage >= 4, 1, 4);
         add("Покров [N]", left + 104, top + 100, 100, d.spirit > 0, 2, 0);
         add("Взрыв [U]", left + 208, top + 100, 100, d.cloak >= 3, 2, 1);
@@ -56,16 +58,9 @@ public class OathScreen extends Screen {
         g.drawCenteredString(font, title, width / 2, top + 4, 0x66CCFF);
         PlayerData d = ClientState.data;
         Clan clan = Clan.byId(d.clan);
-        String technique = switch (d.element) {
-            case "wind" -> "Ладонь бури: Собака, Кабан";
-            case "water" -> "Волна прилива: Тигр, Бык";
-            case "earth" -> "Каменные шипы: Крыса, Собака";
-            case "lightning" -> "Удар с неба: Заяц, Обезьяна";
-            default -> "Огненный шар: Змея, Овца, Тигр";
-        };
         g.drawCenteredString(font, clan == null ? "Откройте свиток судьбы, чтобы получить клан"
                 : "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
-        g.drawCenteredString(font, technique, width / 2, top + 144, 0xAAFFDD);
+        g.drawCenteredString(font, "Техники: клавиши Z X C V", width / 2, top + 144, 0xAAFFDD);
         super.render(g, mouseX, mouseY, partialTick);
     }
 

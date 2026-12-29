@@ -27,6 +27,7 @@ public class SkillScreen extends Screen {
         shownJp = d.jp;
         shownSkills = d.skills;
         for (Skill s : Skill.values()) {
+            if (s.branch > 3) continue;
             boolean owned = s.owned(d.skills);
             String label = (owned ? "§a✔ " : "") + s.title;
             Button button = Button.builder(Component.literal(label), b -> Net.CHANNEL.sendToServer(new Net.Input(4, s.ordinal())))
@@ -37,7 +38,9 @@ public class SkillScreen extends Screen {
             addRenderableWidget(button);
         }
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> minecraft.setScreen(new OathScreen()))
-                .bounds(width / 2 - 50, height / 2 + 76, 100, 20).build());
+                .bounds(width / 2 + 4, height / 2 + 76, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§dУмения и клавиши"), b -> minecraft.setScreen(new AbilityScreen()))
+                .bounds(width / 2 - 104, height / 2 + 76, 100, 20).build());
     }
 
     @Override
@@ -53,7 +56,7 @@ public class SkillScreen extends Screen {
         g.drawCenteredString(font, "Очки: " + ClientState.data.jp + " JP", width / 2, top + 13, 0xFFD966);
         for (int b = 0; b < 4; b++) g.drawCenteredString(font, BRANCHES[b], column(b) + 37, top + 30, COLORS[b]);
         for (Skill s : Skill.values()) {
-            if (s.row == 0) continue;
+            if (s.row == 0 || s.branch > 3) continue;
             int x = column(s.branch) + 36;
             int color = s.owned(ClientState.data.skills) ? COLORS[s.branch] : 0xFF555555;
             g.fill(x, rowY(s.row) - 10, x + 2, rowY(s.row), color);

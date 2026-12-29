@@ -1,9 +1,4 @@
 {
-  "key.shinobi_oath.seal1": "Печать 1",
-  "key.shinobi_oath.seal2": "Печать 2",
-  "key.shinobi_oath.seal3": "Печать 3",
-  "key.shinobi_oath.seal4": "Печать 4",
-  "key.shinobi_oath.page": "Следующая страница печатей",
   "key.shinobi_oath.genjutsu": "Гендзюцу",
   "key.shinobi_oath.flame": "Чёрное пламя",
   "key.shinobi_oath.step": "Шаг пустоты",
@@ -17,5 +12,9 @@
   "key.shinobi_oath.menu": "Меню шиноби",
   "entity.shinobi_oath.mentor": "Наставник",
   "entity.shinobi_oath.dark_examiner": "Тёмный экзаменатор",
-  "item.shinobi_oath.fate_scroll": "Свиток судьбы"
+  "item.shinobi_oath.fate_scroll": "Свиток судьбы",
+  "key.shinobi_oath.ability1": "Умение 1",
+  "key.shinobi_oath.ability2": "Умение 2",
+  "key.shinobi_oath.ability3": "Умение 3",
+  "key.shinobi_oath.ability4": "Умение 4"
 }

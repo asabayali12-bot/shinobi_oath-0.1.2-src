@@ -6,6 +6,9 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.ability.AbilityService;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
 import dev.shinobioath.skill.Clan;
 import dev.shinobioath.skill.Skill;
 import dev.shinobioath.skill.SkillService;
@@ -66,8 +69,48 @@ public class MissionTests {
             d.element = j.element();
             d.chakra = d.maxChakra();
             d.save(p);
-            j.cast(p);
+            helper.assertTrue(j.cast(p), j + " did not cast");
             helper.assertTrue(PlayerData.get(p).chakra < d.maxChakra(), j + " did not spend chakra");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void clanAbilities(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 2));
+        for (Clan clan : Clan.values()) {
+            AbilityService.forget(p.getUUID());
+            PlayerData d = PlayerData.get(p);
+            d.clan = clan.id;
+            d.element = "wind";
+            d.skills = 0;
+            d.jp = 1000;
+            d.save(p);
+            SkillService.buy(p, Skill.ABILITY_2.ordinal());
+            SkillService.buy(p, Skill.ABILITY_3.ordinal());
+            for (int ability = 3; ability <= 4; ability++) {
+                while (PlayerData.get(p).slots[ability - 1] != ability) AbilityService.cycle(p, ability);
+            }
+            for (int slot = 0; slot < 4; slot++) {
+                p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                p.setYRot(0);
+                p.setYHeadRot(0);
+                p.setXRot(0);
+                var target = EntityType.HUSK.spawn(level, at.south(3), MobSpawnType.EVENT);
+                d = PlayerData.get(p);
+                d.chakra = d.maxChakra();
+                d.save(p);
+                AbilityService.use(p, slot);
+                int after = PlayerData.get(p).chakra;
+                helper.assertTrue(after < d.maxChakra(), clan + " slot " + slot + " did not work");
+                AbilityService.use(p, slot);
+                helper.assertTrue(PlayerData.get(p).chakra == after, clan + " slot " + slot + " ignored cooldown");
+                target.discard();
+            }
+            level.getEntitiesOfClass(IronGolem.class, p.getBoundingBox().inflate(32.0)).forEach(IronGolem::discard);
         }
         helper.succeed();
     }
