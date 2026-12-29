@@ -67,9 +67,10 @@ public final class ClientSetup {
             Font font = Minecraft.getInstance().font;
             g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage, 8, 8, 0x66CCFF);
             if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 20, 0xFFAA33);
-            int start = width / 2 - SLOTS.length * Slots.SIZE / 2;
+            // столбик у правого края не закрывает обзор и сообщения над панелью предметов
+            int top = height / 2 - SLOTS.length * Slots.SIZE / 2;
             for (int i = 0; i < SLOTS.length; i++) {
-                int ability = d.slots[i], x = start + i * Slots.SIZE, y = height - 84;
+                int ability = d.slots[i], x = width - Slots.SIZE - 4, y = top + i * Slots.SIZE;
                 boolean learned = ability > 0 && d.learned(ability);
                 Slots.draw(g, x, y, ability, learned, false);
                 int left = ability >= 1 && ability <= 4 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
