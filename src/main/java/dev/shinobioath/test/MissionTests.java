@@ -1,11 +1,15 @@
 package dev.shinobioath.test;
 
+import com.mojang.authlib.GameProfile;
 import dev.shinobioath.Oath;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -16,6 +20,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.UUID;
+
 /** Проходит все миссии на сервере. В готовый jar не попадает. */
 @GameTestHolder("shinobi_oath")
 @PrefixGameTestTemplate(false)
@@ -25,7 +31,11 @@ public class MissionTests {
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
         level.setDayTime(18000);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        // у стандартного тестового игрока нет сетевого канала, поэтому подключаем свой
+        ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, p);
         var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
         p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         helper.assertTrue(Missions.all().size() == 8, "expected 8 missions, got " + Missions.all().size());
