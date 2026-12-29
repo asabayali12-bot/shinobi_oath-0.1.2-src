@@ -91,9 +91,7 @@ public class MissionTests {
             d.save(p);
             SkillService.buy(p, Skill.ABILITY_2.ordinal());
             SkillService.buy(p, Skill.ABILITY_3.ordinal());
-            for (int ability = 3; ability <= 4; ability++) {
-                while (PlayerData.get(p).slots[ability - 1] != ability) AbilityService.cycle(p, ability);
-            }
+            for (int ability = 1; ability <= 4; ability++) AbilityService.assign(p, ability, ability - 1);
             for (int slot = 0; slot < 4; slot++) {
                 p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                 p.setYRot(0);
@@ -115,6 +113,25 @@ public class MissionTests {
             }
             level.getEntitiesOfClass(IronGolem.class, p.getBoundingBox().inflate(32.0)).forEach(IronGolem::discard);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void sevenSlots(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        PlayerData d = PlayerData.get(p);
+        d.eyeStage = 5;
+        d.save(p);
+        AbilityService.assign(p, 9, 6);
+        helper.assertTrue(PlayerData.get(p).slots[6] == 9, "eye shield not in slot 7");
+        AbilityService.assign(p, 1, 6);
+        d = PlayerData.get(p);
+        helper.assertTrue(d.slots[6] == 1 && d.slots[0] == 9, "slots did not swap");
+        AbilityService.use(p, 0);
+        AbilityService.clear(p, 6);
+        helper.assertTrue(PlayerData.get(p).slots[6] == 0, "slot not cleared");
+        AbilityService.assign(p, 10, 2);
+        helper.assertTrue(PlayerData.get(p).slots[2] == 0, "assigned a locked ability");
         helper.succeed();
     }
 

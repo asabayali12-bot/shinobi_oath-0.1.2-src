@@ -1,56 +1,65 @@
 package dev.shinobioath.client;
 
-import dev.shinobioath.ability.AbilityService;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.shinobioath.ability.Ability;
 import dev.shinobioath.ability.ClanAbility;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.skill.Clan;
 import dev.shinobioath.skill.Skill;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.Arrays;
-
-/** Вкладка дерева: изучение умений и назначение на клавиши. */
+/** Слоты умений: выберите умение сверху, нажмите на слот. Клавиши меняются здесь же. */
 public class AbilityScreen extends Screen {
-    static final String[] KEYS = {"Z", "X", "C", "V"};
+    private static final int GAP = 34;
+    private int selected = 1;
+    /** Слот, для которого ждём новую клавишу. */
+    private int binding = -1;
     private String shown = "";
 
-    public AbilityScreen() { super(Component.literal("Умения и клавиши")); }
+    public AbilityScreen() { super(Component.literal("Умения и слоты")); }
+
+    private int abilityX(int ability) { return width / 2 - Ability.COUNT * 11 + (ability - 1) * 22; }
+
+    private int abilityY() { return height / 2 - 70; }
+
+    private int slotX(int slot) { return width / 2 - Ability.SLOTS * GAP / 2 + slot * GAP + (GAP - Slots.SIZE) / 2; }
+
+    private int slotY() { return height / 2 + 12; }
 
     private String state() {
         PlayerData d = ClientState.data;
-        return d.jp + ":" + d.skills + ":" + d.clan + ":" + d.element + ":" + Arrays.toString(d.slots);
+        return d.jp + ":" + d.skills + ":" + d.clan + ":" + selected + ":" + binding;
     }
-
-    private int rowY(int ability) { return height / 2 - 62 + (ability - 1) * 30; }
 
     @Override
     protected void init() {
         shown = state();
         PlayerData d = ClientState.data;
-        int left = width / 2 - 154;
-        for (int ability = 1; ability <= 4; ability++) {
-            int number = ability;
-            if (d.learned(ability)) {
-                String key = "—";
-                for (int i = 0; i < 4; i++) if (d.slots[i] == ability) key = KEYS[i];
-                addRenderableWidget(Button.builder(Component.literal("Клавиша: " + key), b -> Net.CHANNEL.sendToServer(new Net.Input(5, number)))
-                        .bounds(left + 208, rowY(ability), 100, 20).build());
-            } else if (ability >= 3) {
-                Skill node = ability == 3 ? Skill.ABILITY_2 : Skill.ABILITY_3;
-                Button buy = Button.builder(Component.literal("Изучить: " + node.cost + " JP"), b -> Net.CHANNEL.sendToServer(new Net.Input(4, node.ordinal())))
-                        .bounds(left + 208, rowY(ability), 100, 20).build();
-                buy.active = node.unlocked(d.skills) && d.jp >= node.cost && Clan.byId(d.clan) != null;
-                addRenderableWidget(buy);
-            }
+        if ((selected == 3 || selected == 4) && !d.learned(selected)) {
+            Skill node = selected == 3 ? Skill.ABILITY_2 : Skill.ABILITY_3;
+            Button buy = Button.builder(Component.literal("Изучить: " + node.cost + " JP"), b -> Net.CHANNEL.sendToServer(new Net.Input(4, node.ordinal())))
+                    .bounds(width / 2 - 60, height / 2 - 18, 120, 20).build();
+            buy.active = node.unlocked(d.skills) && d.jp >= node.cost && Clan.byId(d.clan) != null;
+            addRenderableWidget(buy);
         }
-        addRenderableWidget(Button.builder(Component.literal("Пассивные навыки"), b -> minecraft.setScreen(new SkillScreen()))
-                .bounds(width / 2 - 104, height / 2 + 66, 100, 20).build());
+        for (int slot = 0; slot < Ability.SLOTS; slot++) {
+            int number = slot;
+            KeyMapping key = ClientSetup.slotKey(slot);
+            Component label = binding == slot ? Component.literal("§e?") : key.getTranslatedKeyMessage();
+            addRenderableWidget(Button.builder(label, b -> {
+                binding = number;
+                rebuildWidgets();
+            }).bounds(slotX(slot) - 5, slotY() + 24, 30, 16).build());
+        }
+        addRenderableWidget(Button.builder(Component.literal("Дерево навыков"), b -> minecraft.setScreen(new SkillScreen()))
+                .bounds(width / 2 - 104, height / 2 + 76, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> minecraft.setScreen(new OathScreen()))
-                .bounds(width / 2 + 4, height / 2 + 66, 100, 20).build());
+                .bounds(width / 2 + 4, height / 2 + 76, 100, 20).build());
     }
 
     @Override
@@ -58,25 +67,65 @@ public class AbilityScreen extends Screen {
         if (!state().equals(shown)) rebuildWidgets();
     }
 
+    private static boolean over(double mx, double my, int x, int y) {
+        return mx >= x && my >= y && mx < x + Slots.SIZE && my < y + Slots.SIZE;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        for (int ability = 1; ability <= Ability.COUNT; ability++) {
+            if (over(mx, my, abilityX(ability), abilityY())) {
+                selected = ability;
+                return true;
+            }
+        }
+        for (int slot = 0; slot < Ability.SLOTS; slot++) {
+            if (!over(mx, my, slotX(slot), slotY())) continue;
+            if (button == 1) Net.CHANNEL.sendToServer(new Net.Input(6, slot));
+            else if (ClientState.data.learned(selected)) Net.CHANNEL.sendToServer(new Net.Input(5, selected * 16 + slot));
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (binding < 0) return super.keyPressed(keyCode, scanCode, modifiers);
+        // Esc отменяет назначение
+        if (keyCode != InputConstants.KEY_ESCAPE) {
+            minecraft.options.setKey(ClientSetup.slotKey(binding), InputConstants.getKey(keyCode, scanCode));
+            KeyMapping.resetMapping();
+        }
+        binding = -1;
+        rebuildWidgets();
+        return true;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         PlayerData d = ClientState.data;
         Clan clan = Clan.byId(d.clan);
-        int left = width / 2 - 154;
-        g.drawCenteredString(font, title, width / 2, height / 2 - 96, 0x66CCFF);
-        g.drawCenteredString(font, (clan == null ? "Клан не открыт" : "Клан " + clan.title) + "   " + d.jp + " JP", width / 2, height / 2 - 82, 0xFFD966);
-        for (int ability = 1; ability <= 4; ability++) {
-            int y = rowY(ability);
-            boolean learned = d.learned(ability);
-            if (ability > 1) g.fill(left + 9, y - 10, left + 11, y, learned ? 0xFFB45AD6 : 0xFF555555);
-            g.fill(left, y, left + 20, y + 20, learned ? 0xFFB45AD6 : 0xFF444444);
-            g.drawString(font, AbilityService.title(d, ability), left + 26, y + 2, learned ? 0xFFFFFF : 0x888888);
-            ClanAbility a = ability > 1 && clan != null ? ClanAbility.of(clan, ability - 1) : null;
-            String info = ability == 1 ? "стихия" : a == null ? "нужен свиток" : a.cost + " чакры, перезарядка " + a.cooldownSeconds + " с";
-            g.drawString(font, info, left + 26, y + 11, 0x999999);
+        int mid = width / 2;
+        g.drawCenteredString(font, title, mid, height / 2 - 106, 0x66CCFF);
+        g.drawCenteredString(font, (clan == null ? "Клан не открыт" : "Клан " + clan.title) + "   " + d.jp + " JP", mid, height / 2 - 92, 0xFFD966);
+        for (int ability = 1; ability <= Ability.COUNT; ability++) {
+            Slots.draw(g, abilityX(ability), abilityY(), ability, d.learned(ability), ability == selected);
         }
+        g.drawCenteredString(font, Ability.title(d, selected), mid, height / 2 - 44, 0xFFFFFF);
+        ClanAbility a = Ability.clanAbility(d, selected);
+        String info = !d.learned(selected) ? "Закрыто: " + Ability.requirement(selected)
+                : a != null ? a.cost + " чакры, перезарядка " + a.cooldownSeconds + " с" : "Нажмите на слот, чтобы поставить";
+        g.drawCenteredString(font, info, mid, height / 2 - 32, 0xAAAAAA);
+        for (int slot = 0; slot < Ability.SLOTS; slot++) {
+            int ability = d.slots[slot];
+            Slots.draw(g, slotX(slot), slotY(), ability, ability > 0 && d.learned(ability), false);
+        }
+        g.drawCenteredString(font, binding < 0 ? "Правая кнопка мыши очищает слот" : "Нажмите новую клавишу (Esc — отмена)", mid, slotY() + 46, 0x999999);
         super.render(g, mouseX, mouseY, partialTick);
+        for (int ability = 1; ability <= Ability.COUNT; ability++) {
+            if (over(mouseX, mouseY, abilityX(ability), abilityY())) g.renderTooltip(font, Component.literal(Ability.title(d, ability)), mouseX, mouseY);
+        }
     }
 
     @Override

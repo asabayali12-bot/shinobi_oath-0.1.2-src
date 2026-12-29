@@ -3,7 +3,6 @@ package dev.shinobioath.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.shinobioath.Oath;
-import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.net.Net;
 import net.minecraft.client.KeyMapping;
@@ -27,11 +26,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = "shinobi_oath", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
-    private static final KeyMapping[] SLOTS = {key("ability1", 90), key("ability2", 88), key("ability3", 67), key("ability4", 86)};
-    private static final KeyMapping[] EYE = {key("genjutsu", 71), key("flame", 72), key("step", 74), key("copy", 75)};
-    private static final KeyMapping SHIELD = key("shield", 82);
-    private static final KeyMapping CLOAK = key("cloak", 78);
-    private static final KeyMapping BURST = key("burst", 85);
+    private static final KeyMapping[] SLOTS = {key("ability1", 90), key("ability2", 88), key("ability3", 67), key("ability4", 86),
+            key("ability5", 71), key("ability6", 72), key("ability7", 74)};
     private static final KeyMapping MENU = key("menu", 77);
 
     @SubscribeEvent
@@ -42,27 +38,22 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
         for (KeyMapping k : SLOTS) e.register(k);
-        for (KeyMapping k : EYE) e.register(k);
-        e.register(SHIELD);
-        e.register(CLOAK);
-        e.register(BURST);
         e.register(MENU);
     }
 
     private static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
+        ClientState.ticks++;
         for (int i = 1; i <= 4; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
-            while (EYE[i].consumeClick()) send(1, i);
         }
         while (MENU.consumeClick()) {
             if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new OathScreen());
         }
-        while (SHIELD.consumeClick()) send(1, 4);
-        while (CLOAK.consumeClick()) send(2, 0);
-        while (BURST.consumeClick()) send(2, 1);
     }
+
+    static KeyMapping slotKey(int slot) { return SLOTS[slot]; }
 
     private static void send(int kind, int value) {
         Net.CHANNEL.sendToServer(new Net.Input(kind, value));
@@ -76,12 +67,22 @@ public final class ClientSetup {
             Font font = Minecraft.getInstance().font;
             g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage, 8, 8, 0x66CCFF);
             if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 20, 0xFFAA33);
-            for (int i = 0; i < 4; i++) {
-                int ability = d.slots[i];
-                if (ability == 0 || !d.learned(ability)) continue;
-                int left = (ClientState.cooldown[ability] + 19) / 20;
-                String text = "[" + SLOTS[i].getTranslatedKeyMessage().getString() + "] " + AbilityService.title(d, ability) + (left > 0 ? "  " + left + " с" : "");
-                g.drawString(font, text, 8, height - 110 + i * 11, left > 0 ? 0x888888 : 0xFFFFFF);
+            int start = width / 2 - SLOTS.length * Slots.SIZE / 2;
+            for (int i = 0; i < SLOTS.length; i++) {
+                int ability = d.slots[i], x = start + i * Slots.SIZE, y = height - 84;
+                boolean learned = ability > 0 && d.learned(ability);
+                Slots.draw(g, x, y, ability, learned, false);
+                int left = ability >= 1 && ability <= 4 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
+                if (left > 0) {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.fill(x + 1, y + 1, x + Slots.SIZE - 1, y + Slots.SIZE - 1, 0x90000000);
+                    g.drawCenteredString(font, String.valueOf(left), x + Slots.SIZE / 2, y + 6, 0xFFFFFF);
+                    g.pose().popPose();
+                } else {
+                    String key = SLOTS[i].getTranslatedKeyMessage().getString();
+                    Slots.label(g, font, x, y, key.length() > 3 ? key.substring(0, 3) : key);
+                }
             }
             if (!ClientState.title.isEmpty()) {
                 String line = ClientState.goal;

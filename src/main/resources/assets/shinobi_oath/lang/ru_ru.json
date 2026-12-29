@@ -1,20 +1,16 @@
 {
-  "key.shinobi_oath.genjutsu": "Гендзюцу",
-  "key.shinobi_oath.flame": "Чёрное пламя",
-  "key.shinobi_oath.step": "Шаг пустоты",
-  "key.shinobi_oath.copy": "Повторить копию",
   "category.shinobi_oath": "Клятва шиноби",
   "entity.shinobi_oath.mire_warden": "Страж Топей",
   "entity.shinobi_oath.spirit": "Дух стихии",
-  "key.shinobi_oath.shield": "Щит Ока",
-  "key.shinobi_oath.cloak": "Покров духа",
-  "key.shinobi_oath.burst": "Взрыв покрова",
   "key.shinobi_oath.menu": "Меню шиноби",
   "entity.shinobi_oath.mentor": "Наставник",
   "entity.shinobi_oath.dark_examiner": "Тёмный экзаменатор",
   "item.shinobi_oath.fate_scroll": "Свиток судьбы",
-  "key.shinobi_oath.ability1": "Умение 1",
-  "key.shinobi_oath.ability2": "Умение 2",
-  "key.shinobi_oath.ability3": "Умение 3",
-  "key.shinobi_oath.ability4": "Умение 4"
+  "key.shinobi_oath.ability1": "Слот 1",
+  "key.shinobi_oath.ability2": "Слот 2",
+  "key.shinobi_oath.ability3": "Слот 3",
+  "key.shinobi_oath.ability4": "Слот 4",
+  "key.shinobi_oath.ability5": "Слот 5",
+  "key.shinobi_oath.ability6": "Слот 6",
+  "key.shinobi_oath.ability7": "Слот 7"
 }

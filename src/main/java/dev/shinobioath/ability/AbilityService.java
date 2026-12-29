@@ -2,7 +2,10 @@ package dev.shinobioath.ability;
 
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.skill.Clan;
+import dev.shinobioath.spirit.VesselService;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,24 +14,13 @@ import java.util.*;
 
 /** Умения: 1 — техника стихии, 2–4 — способности клана. Клавиши хранят номер умения. */
 public final class AbilityService {
-    public static final int SLOTS = 4;
     private static final int ELEMENT_COOLDOWN = 3;
     private static final Map<UUID, long[]> READY = new HashMap<>();
 
     public static void forget(UUID id) { READY.remove(id); }
 
-    public static String title(PlayerData d, int ability) {
-        if (ability == 1) {
-            Jutsu j = Jutsu.of(d.element);
-            return j == null ? "Техника стихии" : j.title;
-        }
-        Clan clan = Clan.byId(d.clan);
-        ClanAbility a = clan == null ? null : ClanAbility.of(clan, ability - 1);
-        return a == null ? "Способность клана " + (ability - 1) : a.title;
-    }
-
     public static void use(ServerPlayer p, int slot) {
-        if (slot < 0 || slot >= SLOTS) return;
+        if (slot < 0 || slot >= Ability.SLOTS) return;
         PlayerData d = PlayerData.get(p);
         int ability = d.slots[slot];
         if (ability == 0) {
@@ -37,6 +29,15 @@ public final class AbilityService {
         }
         if (!d.learned(ability)) {
             say(p, "Умение ещё не изучено");
+            return;
+        }
+        if (ability >= 10) {
+            VesselService.key(p, ability - 10);
+            AbilityEffects.play(p, AbilityEffects.GUARD, ParticleTypes.SOUL_FIRE_FLAME);
+            return;
+        }
+        if (ability >= 5) {
+            if (StormEye.use(p, ability - 5)) AbilityEffects.play(p, ability <= 6 ? AbilityEffects.THRUST : AbilityEffects.GUARD, ParticleTypes.WITCH);
             return;
         }
         long now = p.serverLevel().getGameTime();
@@ -52,6 +53,7 @@ public final class AbilityService {
             if (j == null || !j.cast(p)) return;
             d = PlayerData.get(p);
             cooldown = ELEMENT_COOLDOWN;
+            AbilityEffects.play(p, AbilityEffects.THRUST, ParticleTypes.END_ROD);
         } else {
             ClanAbility a = ClanAbility.of(Clan.byId(d.clan), ability - 1);
             int cost = d.jutsuCost(a.cost);
@@ -67,34 +69,32 @@ public final class AbilityService {
             d.spend(cost);
             cooldown = a.cooldownSeconds;
             say(p, a.title);
+            AbilityEffects.play(p, a.animation(), a.particle());
         }
         ready[ability] = now + cooldown * 20L;
         d.save(p);
     }
 
-    /** Назначить умение на следующую клавишу по кругу: Z, X, C, V, никуда. */
-    public static void cycle(ServerPlayer p, int ability) {
-        if (ability < 1 || ability > 4) return;
+    /** Поставить умение в слот; если оно уже стоит в другом, слоты меняются местами. */
+    public static void assign(ServerPlayer p, int ability, int slot) {
+        if (ability < 1 || ability > Ability.COUNT || slot < 0 || slot >= Ability.SLOTS) return;
         PlayerData d = PlayerData.get(p);
         if (!d.learned(ability)) return;
-        int current = -1;
-        for (int i = 0; i < SLOTS; i++) if (d.slots[i] == ability) current = i;
-        if (current < 0) {
-            d.slots[Math.max(0, freeSlot(d))] = ability;
-        } else {
-            d.slots[current] = 0;
-            if (current + 1 < SLOTS) {
-                // занятая клавиша не пропадает: умения меняются местами
-                d.slots[current] = d.slots[current + 1];
-                d.slots[current + 1] = ability;
-            }
-        }
+        for (int i = 0; i < Ability.SLOTS; i++) if (d.slots[i] == ability) d.slots[i] = d.slots[slot];
+        d.slots[slot] = ability;
         d.save(p);
     }
 
-    /** Первая свободная клавиша или -1. */
+    public static void clear(ServerPlayer p, int slot) {
+        if (slot < 0 || slot >= Ability.SLOTS) return;
+        PlayerData d = PlayerData.get(p);
+        d.slots[slot] = 0;
+        d.save(p);
+    }
+
+    /** Первый свободный слот или -1. */
     public static int freeSlot(PlayerData d) {
-        for (int i = 0; i < SLOTS; i++) if (d.slots[i] == 0) return i;
+        for (int i = 0; i < Ability.SLOTS; i++) if (d.slots[i] == 0) return i;
         return -1;
     }
 

@@ -39,7 +39,7 @@ public class SkillScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> minecraft.setScreen(new OathScreen()))
                 .bounds(width / 2 + 4, height / 2 + 76, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("§dУмения и клавиши"), b -> minecraft.setScreen(new AbilityScreen()))
+        addRenderableWidget(Button.builder(Component.literal("§dУмения и слоты"), b -> minecraft.setScreen(new AbilityScreen()))
                 .bounds(width / 2 - 104, height / 2 + 76, 100, 20).build());
     }
 

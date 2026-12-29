@@ -17,8 +17,8 @@ public class PlayerData {
     public int chakra = 100;
     public int skills;
     public boolean scrollGiven;
-    /** Что назначено на клавиши Z X C V: 0 — пусто, 1 — стихия, 2–4 — способности клана. */
-    public int[] slots = {1, 2, 0, 0};
+    /** Что стоит в семи слотах, номера из Ability; 0 — пусто. */
+    public int[] slots = {1, 2, 0, 0, 0, 0, 0};
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
     public int quest, step, count, targetX, targetZ;
     public float control = 50.0f;
@@ -47,7 +47,7 @@ public class PlayerData {
         d.control = t.getFloat("control");
         d.skills = t.getInt("skills");
         d.scrollGiven = t.getBoolean("scrollGiven");
-        if (t.contains("slot0")) for (int i = 0; i < 4; i++) d.slots[i] = t.getInt("slot" + i);
+        if (t.contains("slot0")) for (int i = 0; i < 7; i++) d.slots[i] = t.getInt("slot" + i);
         d.quest = t.getInt("quest");
         d.step = t.getInt("step");
         d.count = t.getInt("count");
@@ -75,7 +75,7 @@ public class PlayerData {
         t.putFloat("control", control);
         t.putInt("skills", skills);
         t.putBoolean("scrollGiven", scrollGiven);
-        for (int i = 0; i < 4; i++) t.putInt("slot" + i, slots[i]);
+        for (int i = 0; i < 7; i++) t.putInt("slot" + i, slots[i]);
         t.putInt("quest", quest);
         t.putInt("step", step);
         t.putInt("count", count);
@@ -94,9 +94,17 @@ public class PlayerData {
     }
 
     public boolean learned(int ability) {
-        if (ability == 1) return true;
-        if (Clan.byId(clan) == null) return false;
-        return ability == 2 || ability == 3 && Skill.ABILITY_2.owned(skills) || ability == 4 && Skill.ABILITY_3.owned(skills);
+        boolean hasClan = Clan.byId(clan) != null;
+        return switch (ability) {
+            case 1 -> true;
+            case 2 -> hasClan;
+            case 3 -> hasClan && Skill.ABILITY_2.owned(skills);
+            case 4 -> hasClan && Skill.ABILITY_3.owned(skills);
+            case 5, 8 -> eyeStage >= 3;
+            case 6, 7, 9 -> eyeStage >= 4;
+            case 10, 11 -> spirit > 0;
+            default -> false;
+        };
     }
 
     public int clanRank() { return (Skill.CLAN_1.owned(skills) ? 1 : 0) + (Skill.CLAN_2.owned(skills) ? 1 : 0); }

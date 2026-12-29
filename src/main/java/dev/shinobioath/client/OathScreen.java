@@ -30,11 +30,8 @@ public class OathScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("§6Дерево навыков"), b -> minecraft.setScreen(new SkillScreen()))
                 .bounds(left, top + 74, 152, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("§dУмения и клавиши"), b -> minecraft.setScreen(new AbilityScreen()))
+        addRenderableWidget(Button.builder(Component.literal("§dУмения и слоты"), b -> minecraft.setScreen(new AbilityScreen()))
                 .bounds(left + 156, top + 74, 152, 20).build());
-        add("Щит Ока [R]", left, top + 100, 100, d.eyeStage >= 4, 1, 4);
-        add("Покров [N]", left + 104, top + 100, 100, d.spirit > 0, 2, 0);
-        add("Взрыв [U]", left + 208, top + 100, 100, d.cloak >= 3, 2, 1);
         add("Позвать наставника", left, top + 164, 120, true, 3, 20);
         addRenderableWidget(Button.builder(Component.literal("Журнал"), b -> minecraft.setScreen(new JournalScreen()))
                 .bounds(left + 124, top + 164, 90, 20).build());
@@ -60,7 +57,7 @@ public class OathScreen extends Screen {
         Clan clan = Clan.byId(d.clan);
         g.drawCenteredString(font, clan == null ? "Откройте свиток судьбы, чтобы получить клан"
                 : "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
-        g.drawCenteredString(font, "Техники: клавиши Z X C V", width / 2, top + 144, 0xAAFFDD);
+        g.drawCenteredString(font, "Семь слотов: настраиваются в «Умения и слоты»", width / 2, top + 144, 0xAAFFDD);
         super.render(g, mouseX, mouseY, partialTick);
     }
 

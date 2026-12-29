@@ -69,16 +69,16 @@ public final class StormEye {
         p.displayClientMessage(Component.literal(off ? "Щит выключен" : "Щит включён"), true);
     }
 
-    public static void use(ServerPlayer p, int action) {
+    public static boolean use(ServerPlayer p, int action) {
         if (action == 4) {
             toggleShield(p);
-            return;
+            return true;
         }
-        if (action < 0 || action > 3) return;
+        if (action < 0 || action > 3) return false;
         PlayerData d = PlayerData.get(p);
         long now = p.serverLevel().getGameTime();
         long until = COOLDOWN.getOrDefault(p.getUUID(), 0L);
-        if (now < until && until - now <= 60L) return;
+        if (now < until && until - now <= 60L) return false;
 
         boolean used = false;
         if (action == 3 && d.eyeStage >= 3) {
@@ -91,7 +91,7 @@ public final class StormEye {
             used = step(p, d);
         } else if (action == 0 || action == 1) {
             LivingEntity t = lookTarget(p, 16.0);
-            if (t == null) return;
+            if (t == null) return false;
             if (action == 0 && d.eyeStage >= 3 && d.spend(35)) {
                 d.save(p);
                 t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80));
@@ -111,6 +111,7 @@ public final class StormEye {
             }
         }
         if (used) COOLDOWN.put(p.getUUID(), now + 60L);
+        return used;
     }
 
     /** Рывок останавливается перед стеной; чакра тратится только при успехе. */

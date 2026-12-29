@@ -179,6 +179,25 @@ public enum ClanAbility {
 
     abstract boolean run(ServerPlayer p, float power);
 
+    int animation() {
+        return switch (this) {
+            case METEOR, GREAT_TIDE, SKY_LEAP, HURRICANE -> AbilityEffects.RAISE;
+            case FLAME_RING, EARTH_SLAM, GOLEM -> AbilityEffects.SLAM;
+            case FLAME_CLOAK, HEALING_STREAM, STONE_SKIN, DARK_VEIL -> AbilityEffects.GUARD;
+            default -> AbilityEffects.THRUST;
+        };
+    }
+
+    ParticleOptions particle() {
+        return switch (clan) {
+            case EMBER -> ParticleTypes.FLAME;
+            case TIDE -> ParticleTypes.NAUTILUS;
+            case STONE -> ParticleTypes.CRIT;
+            case GALE -> ParticleTypes.CLOUD;
+            case SHADE -> ParticleTypes.PORTAL;
+        };
+    }
+
     public static ClanAbility of(Clan clan, int tier) {
         for (ClanAbility a : values()) if (a.clan == clan && a.tier == tier) return a;
         return null;
