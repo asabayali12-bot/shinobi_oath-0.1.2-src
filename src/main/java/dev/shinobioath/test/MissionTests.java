@@ -143,14 +143,16 @@ public class MissionTests {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
-        var center = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4)).offset(200, 0, 200);
+        var center = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4)).offset(200, 60, 200);
         for (var pos : net.minecraft.core.BlockPos.betweenClosed(center.offset(-18, -3, -18), center.offset(18, 10, 18))) {
             helper.assertTrue(!level.getBlockState(pos).hasBlockEntity(), "block entity " + level.getBlockState(pos) + " at " + pos.subtract(center));
         }
         VillageBuilder.build(level, center);
         helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.BOARD)).is(Blocks.LECTERN), "no mission board");
-        helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.SPRING)).is(Blocks.WATER), "no spring");
+        helper.assertTrue(level.getBlockState(center.offset(VillageBuilder.SPRING).below()).is(Blocks.WATER), "no spring");
         helper.assertTrue(VillageService.isBoard(level, center.offset(VillageBuilder.BOARD)), "board not recognised");
+        level.setBlockAndUpdate(center.offset(0, 1, 0), Blocks.CHEST.defaultBlockState());
+        helper.assertTrue(VillageBuilder.occupied(level, center), "a chest must block building");
         VillageService.useBoard(p);
         for (int i = 0; i < VillageService.BOUNTY_GOAL; i++) {
             var husk = EntityType.HUSK.create(level);
