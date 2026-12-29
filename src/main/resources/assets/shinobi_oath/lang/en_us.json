@@ -12,5 +12,7 @@
   "key.shinobi_oath.ability4": "Slot 4",
   "key.shinobi_oath.ability5": "Slot 5",
   "key.shinobi_oath.ability6": "Slot 6",
-  "key.shinobi_oath.ability7": "Slot 7"
+  "key.shinobi_oath.ability7": "Slot 7",
+  "entity.shinobi_oath.scholar": "Scholar",
+  "entity.shinobi_oath.reigo": "Reigo"
 }

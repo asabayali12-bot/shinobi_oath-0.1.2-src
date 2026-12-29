@@ -2,7 +2,9 @@ package dev.shinobioath;
 
 import dev.shinobioath.boss.DarkExaminer;
 import dev.shinobioath.boss.MireWarden;
+import dev.shinobioath.boss.Reigo;
 import dev.shinobioath.mission.Mentor;
+import dev.shinobioath.mission.Scholar;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.skill.FateScroll;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -38,6 +40,11 @@ public class Oath {
     public static final RegistryObject<Item> FATE_SCROLL = ITEMS.register("fate_scroll",
             () -> new FateScroll(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<EntityType<Scholar>> SCHOLAR = ENTITIES.register("scholar",
+            () -> EntityType.Builder.of(Scholar::new, MobCategory.MISC).sized(0.6f, 1.95f).build("scholar"));
+    public static final RegistryObject<EntityType<Reigo>> REIGO = ENTITIES.register("reigo",
+            () -> EntityType.Builder.of(Reigo::new, MobCategory.MONSTER).sized(0.6f, 1.95f).build("reigo"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -55,6 +62,8 @@ public class Oath {
     private void attributes(EntityAttributeCreationEvent e) {
         e.put(WARDEN.get(), MireWarden.attributes().build());
         e.put(MENTOR.get(), Mentor.attributes().build());
+        e.put(SCHOLAR.get(), Scholar.attributes().build());
+        e.put(REIGO.get(), Reigo.attributes().build());
         e.put(EXAMINER.get(), DarkExaminer.attributes().build());
         e.put(SPIRIT.get(), SpiritEntity.attributes().build());
     }

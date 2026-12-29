@@ -1,0 +1,27 @@
+{
+  "title": "Торговый караван",
+  "together": true,
+  "start": [
+    "Караван попал в беду. Помогите торговцам."
+  ],
+  "end": [
+    "Торговцы вас запомнят."
+  ],
+  "objectives": [
+    {
+      "type": "reach",
+      "distance": 80,
+      "text": "Найдите караван",
+      "night": false
+    },
+    {
+      "type": "kill",
+      "entity": "minecraft:pillager",
+      "count": 4,
+      "name": "Грабитель",
+      "text": "Спасите караван"
+    }
+  ],
+  "xp": 9,
+  "jp": 130
+}

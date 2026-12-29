@@ -102,6 +102,8 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f, skin("mire_warden")));
         e.registerEntityRenderer(Oath.MENTOR.get(), c -> renderer(c, 1.0f, skin("mentor")));
+        e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> renderer(c, 0.95f, skin("scholar")));
+        e.registerEntityRenderer(Oath.REIGO.get(), c -> renderer(c, 1.1f, skin("reigo")));
         e.registerEntityRenderer(Oath.EXAMINER.get(), c -> renderer(c, 1.15f, skin("dark_examiner")));
         e.registerEntityRenderer(Oath.SPIRIT.get(), c -> renderer(c, 2.5f, new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png")));
     }

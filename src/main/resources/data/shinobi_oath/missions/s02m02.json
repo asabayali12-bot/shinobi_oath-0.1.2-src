@@ -1,0 +1,27 @@
+{
+  "title": "Дорога через лес",
+  "together": false,
+  "start": [
+    "Разведайте лес: там видели наёмников."
+  ],
+  "end": [
+    "Следы клинков на деревьях. Это плохой знак."
+  ],
+  "objectives": [
+    {
+      "type": "reach",
+      "distance": 100,
+      "text": "Разведайте лес",
+      "night": false
+    },
+    {
+      "type": "kill",
+      "entity": "minecraft:vindicator",
+      "count": 3,
+      "name": "Наёмник",
+      "text": "Отбейте засаду"
+    }
+  ],
+  "xp": 8,
+  "jp": 120
+}

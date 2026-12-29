@@ -143,17 +143,18 @@ public class MissionTests {
         ServerPlayer p = player(helper);
         var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
         p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        helper.assertTrue(Missions.all().size() == 8, "expected 8 missions, got " + Missions.all().size());
+        helper.assertTrue(Missions.all().size() == 16, "expected 16 missions, got " + Missions.all().size());
         helper.assertTrue(Oath.MENTOR.get().spawn(level, at, MobSpawnType.EVENT) != null, "mentor did not spawn");
         for (int i = 0; i < Missions.all().size(); i++) {
             MissionService.talk(p);
             for (var o : Missions.all().get(i).objectives()) {
                 PlayerData d = PlayerData.get(p);
-                if (o.type().equals("reach")) {
+                if (o.type().equals("reach") || o.type().equals("escort")) {
                     d.targetX = p.getBlockX();
                     d.targetZ = p.getBlockZ();
                     d.save(p);
                     MissionService.tick(p);
+                    helper.assertTrue(PlayerData.get(p).step != d.step, "mission " + (i + 1) + ": " + o.type() + " not finished");
                 } else if (o.type().equals("kill")) {
                     MissionService.tick(p);
                     var mobs = level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(64.0),

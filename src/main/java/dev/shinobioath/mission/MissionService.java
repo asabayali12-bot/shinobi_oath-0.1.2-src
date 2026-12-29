@@ -42,7 +42,7 @@ public final class MissionService {
         }
         out.putString("journalTitle", "Миссия " + (d.quest + 1) + ": " + mission.title());
         out.putString("journalGoal", goal);
-        out.putBoolean("journalMarker", o != null && o.type().equals("reach"));
+        out.putBoolean("journalMarker", o != null && (o.type().equals("reach") || o.type().equals("escort")));
     }
 
     public static void callMentor(ServerPlayer p) {
@@ -105,7 +105,7 @@ public final class MissionService {
     private static void enter(ServerPlayer p, PlayerData d) {
         d.count = 0;
         var o = objective(d);
-        if (o == null || !o.type().equals("reach")) return;
+        if (o == null || !(o.type().equals("reach") || o.type().equals("escort"))) return;
         for (ServerPlayer other : p.serverLevel().players()) {
             PlayerData x = PlayerData.get(other);
             if (other != p && x.quest == d.quest && x.step == d.step) {
@@ -132,11 +132,16 @@ public final class MissionService {
         PlayerData d = PlayerData.get(p);
         var o = objective(d);
         if (o == null || p.serverLevel().dimension() != Level.OVERWORLD) return;
-        if (o.type().equals("reach")) {
+        if (o.type().equals("reach") || o.type().equals("escort")) {
             ServerLevel level = p.serverLevel();
             double dx = d.targetX + 0.5 - p.getX(), dz = d.targetZ + 0.5 - p.getZ();
             boolean night = !o.night() || level.getDayTime() % 24000L >= 13000L;
-            if (dx * dx + dz * dz <= 36.0) {
+            Scholar scholar = o.type().equals("escort") ? scholar(p) : null;
+            boolean arrived = scholar == null || scholar.distanceToSqr(d.targetX + 0.5, scholar.getY(), d.targetZ + 0.5) <= 100.0;
+            if (dx * dx + dz * dz <= 36.0 && !arrived) {
+                say(p, "Дождитесь учёного");
+            } else if (dx * dx + dz * dz <= 36.0) {
+                if (night && scholar != null) scholar.discard();
                 if (night) advance(p, d);
                 else say(p, "Дождитесь ночи");
             } else if (dx * dx + dz * dz < 4096.0) {
@@ -149,6 +154,12 @@ public final class MissionService {
                     m -> m.isAlive() && id.equals(m.getPersistentData().getString(TAG))).isEmpty();
             if (!alive) spawn(p, id, o, o.count() - d.count);
         }
+    }
+
+    /** Ближайший учёный; если его нет, появляется рядом с игроком. */
+    private static Scholar scholar(ServerPlayer p) {
+        var found = p.serverLevel().getEntitiesOfClass(Scholar.class, p.getBoundingBox().inflate(128.0));
+        return found.isEmpty() ? Oath.SCHOLAR.get().spawn(p.serverLevel(), p.blockPosition(), MobSpawnType.EVENT) : found.get(0);
     }
 
     private static void spawn(ServerPlayer p, String id, Missions.Objective o, int amount) {
