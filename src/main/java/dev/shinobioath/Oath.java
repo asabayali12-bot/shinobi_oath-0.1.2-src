@@ -4,6 +4,10 @@ import dev.shinobioath.boss.DarkExaminer;
 import dev.shinobioath.boss.MireWarden;
 import dev.shinobioath.mission.Mentor;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.skill.FateScroll;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import dev.shinobioath.spirit.SpiritEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -30,12 +34,22 @@ public class Oath {
     public static final RegistryObject<EntityType<DarkExaminer>> EXAMINER = ENTITIES.register("dark_examiner",
             () -> EntityType.Builder.of(DarkExaminer::new, MobCategory.MONSTER).sized(0.6f, 1.95f).build("dark_examiner"));
 
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+    public static final RegistryObject<Item> FATE_SCROLL = ITEMS.register("fate_scroll",
+            () -> new FateScroll(new Item.Properties().stacksTo(1)));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
+        ITEMS.register(bus);
+        bus.addListener(this::creativeTab);
         bus.addListener(this::attributes);
         Net.init();
         MinecraftForge.EVENT_BUS.register(Events.class);
+    }
+
+    private void creativeTab(BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(FATE_SCROLL);
     }
 
     private void attributes(EntityAttributeCreationEvent e) {

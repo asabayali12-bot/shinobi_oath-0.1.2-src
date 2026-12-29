@@ -16,5 +16,6 @@
   "key.shinobi_oath.burst": "Cloak burst",
   "key.shinobi_oath.menu": "Shinobi menu",
   "entity.shinobi_oath.mentor": "Mentor",
-  "entity.shinobi_oath.dark_examiner": "Dark Examiner"
+  "entity.shinobi_oath.dark_examiner": "Dark Examiner",
+  "item.shinobi_oath.fate_scroll": "Scroll of Fate"
 }

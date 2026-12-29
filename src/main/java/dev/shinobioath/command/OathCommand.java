@@ -7,15 +7,14 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.shinobioath.Oath;
-import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.spirit.Spirit;
 import dev.shinobioath.spirit.SpiritEntity;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 
@@ -32,28 +31,13 @@ public final class OathCommand {
                 .then(Commands.literal("cloak").then(number("level", 0, 4, VesselService::setCloak)))
                 .then(action("burst", VesselService::burst))
                 .then(action("shield", StormEye::toggleShield))
-                .then(Commands.literal("element")
-                        .then(action("fire", p -> element(p, "fire")))
-                        .then(action("wind", p -> element(p, "wind"))))
+                .then(Commands.literal("reroll").requires(s -> s.hasPermission(2)).executes(c -> run(c, SkillService::roll)))
                 .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                         .then(action("warden", p -> Oath.WARDEN.get().spawn(p.serverLevel(), p.blockPosition().above(), MobSpawnType.COMMAND)))
                         .then(Commands.literal("spirit").then(number("rank", 1, 9, (p, n) -> {
                             SpiritEntity e = Oath.SPIRIT.get().spawn(p.serverLevel(), p.blockPosition().above(), MobSpawnType.COMMAND);
                             if (e != null) e.setKind(Spirit.byRank(n));
                         })))));
-    }
-
-    /** Стихия выбирается один раз; сменить её потом может только оператор. */
-    public static void element(ServerPlayer p, String element) {
-        PlayerData d = PlayerData.get(p);
-        if (d.elementChosen && !p.hasPermissions(2)) {
-            p.sendSystemMessage(Component.literal("Стихия уже выбрана"));
-            return;
-        }
-        d.element = element;
-        d.elementChosen = true;
-        d.save(p);
-        p.sendSystemMessage(Component.literal("Стихия: " + (element.equals("fire") ? "огонь" : "ветер")));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> action(String name, Consumer<ServerPlayer> a) {

@@ -2,6 +2,7 @@ package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.skill.Skill;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -12,6 +13,8 @@ public class PlayerData {
     public boolean elementChosen;
     public int eyeStage, jp, battleXp, duelWins, chapter, completed, spirit, cloak, trial;
     public int chakra = 100;
+    public int skills;
+    public boolean scrollGiven;
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
     public int quest, step, count, targetX, targetZ;
     public float control = 50.0f;
@@ -38,6 +41,8 @@ public class PlayerData {
         d.cloak = t.getInt("cloak");
         d.trial = t.getInt("trial");
         d.control = t.getFloat("control");
+        d.skills = t.getInt("skills");
+        d.scrollGiven = t.getBoolean("scrollGiven");
         d.quest = t.getInt("quest");
         d.step = t.getInt("step");
         d.count = t.getInt("count");
@@ -63,6 +68,8 @@ public class PlayerData {
         t.putInt("cloak", cloak);
         t.putInt("trial", trial);
         t.putFloat("control", control);
+        t.putInt("skills", skills);
+        t.putBoolean("scrollGiven", scrollGiven);
         t.putInt("quest", quest);
         t.putInt("step", step);
         t.putInt("count", count);
@@ -79,9 +86,26 @@ public class PlayerData {
         Net.sync(p, sent);
     }
 
-    public int maxChakra() { return clan.equals("ember") ? 200 : 100; }
+    public int clanRank() { return (Skill.CLAN_1.owned(skills) ? 1 : 0) + (Skill.CLAN_2.owned(skills) ? 1 : 0); }
 
-    public int regen() { return clan.equals("tide") ? 4 : 2; }
+    public int maxChakra() {
+        return 100 + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
+                + (clan.equals("ember") ? 100 + clanRank() * 25 : 0);
+    }
+
+    public int regen() {
+        return 2 + (Skill.CHAKRA_2.owned(skills) ? 1 : 0) + (Skill.CHAKRA_4.owned(skills) ? 2 : 0)
+                + (clan.equals("tide") ? 2 + clanRank() : 0);
+    }
+
+    public int jutsuCost(int base) {
+        int percent = 100 - (Skill.JUTSU_1.owned(skills) ? 10 : 0) - (Skill.JUTSU_3.owned(skills) ? 15 : 0);
+        return base * percent / 100;
+    }
+
+    public float jutsuPower() {
+        return 1.0f + (Skill.JUTSU_2.owned(skills) ? 0.25f : 0) + (Skill.JUTSU_4.owned(skills) ? 0.35f : 0);
+    }
 
     public boolean spend(int cost) {
         if (chakra < cost) return false;

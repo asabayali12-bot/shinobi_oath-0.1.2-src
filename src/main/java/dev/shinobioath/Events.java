@@ -3,13 +3,17 @@ package dev.shinobioath;
 import dev.shinobioath.command.OathCommand;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.seal.SealService;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -17,6 +21,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -32,7 +37,26 @@ public class Events {
     }
 
     @SubscribeEvent
-    public static void login(PlayerEvent.PlayerLoggedInEvent e) { sync(e.getEntity()); }
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            PlayerData d = PlayerData.get(p);
+            if (!d.scrollGiven) {
+                d.scrollGiven = true;
+                d.save(p);
+                ItemStack scroll = new ItemStack(Oath.FATE_SCROLL.get());
+                if (!p.getInventory().add(scroll)) p.drop(scroll, false);
+            }
+        }
+        sync(e.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void hurt(LivingHurtEvent e) {
+        Entity direct = e.getSource().getDirectEntity();
+        if (direct != null && direct.getPersistentData().contains(Jutsu.POWER)) {
+            e.setAmount(e.getAmount() * direct.getPersistentData().getFloat(Jutsu.POWER));
+        }
+    }
 
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent e) { sync(e.getEntity()); }
@@ -62,6 +86,7 @@ public class Events {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 20 != 0 || !p.isAlive()) return;
         StormEye.tick(p);
         VesselService.tick(p);
+        SkillService.apply(p);
         MissionService.tick(p);
         PlayerData d = PlayerData.get(p);
         if (d.chakra < d.maxChakra()) {

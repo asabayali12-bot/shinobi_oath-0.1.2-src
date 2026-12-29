@@ -5,6 +5,10 @@ import dev.shinobioath.Oath;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
+import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.skill.Clan;
+import dev.shinobioath.skill.Skill;
+import dev.shinobioath.skill.SkillService;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,16 +30,54 @@ import java.util.UUID;
 @GameTestHolder("shinobi_oath")
 @PrefixGameTestTemplate(false)
 public class MissionTests {
+    // у стандартного тестового игрока нет сетевого канала, поэтому подключаем свой
+    private static ServerPlayer player(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, p);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        return p;
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void scrollSkillsAndJutsu(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        helper.assertTrue(PlayerData.get(p).scrollGiven, "scroll was not given on login");
+        SkillService.roll(p);
+        helper.assertTrue(Clan.byId(PlayerData.get(p).clan) != null, "no clan after scroll");
+
+        PlayerData d = PlayerData.get(p);
+        d.clan = "none";
+        d.jp = 1000;
+        d.save(p);
+        SkillService.buy(p, Skill.CHAKRA_2.ordinal());
+        helper.assertTrue(PlayerData.get(p).skills == 0, "bought a locked skill");
+        SkillService.buy(p, Skill.CHAKRA_1.ordinal());
+        SkillService.buy(p, Skill.BODY_1.ordinal());
+        d = PlayerData.get(p);
+        helper.assertTrue(d.jp == 900 && d.maxChakra() == 125, "wrong result: jp " + d.jp + ", chakra " + d.maxChakra());
+        helper.assertTrue(p.getMaxHealth() == 24.0f, "health bonus " + p.getMaxHealth());
+
+        for (Jutsu j : Jutsu.values()) {
+            d = PlayerData.get(p);
+            d.element = j.element();
+            d.chakra = d.maxChakra();
+            d.save(p);
+            j.cast(p);
+            helper.assertTrue(PlayerData.get(p).chakra < d.maxChakra(), j + " did not spend chakra");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void allMissions(GameTestHelper helper) {
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
         level.setDayTime(18000);
-        // у стандартного тестового игрока нет сетевого канала, поэтому подключаем свой
-        ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, p);
+        ServerPlayer p = player(helper);
         var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 1, 4));
         p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         helper.assertTrue(Missions.all().size() == 8, "expected 8 missions, got " + Missions.all().size());

@@ -16,5 +16,6 @@
   "key.shinobi_oath.burst": "Взрыв покрова",
   "key.shinobi_oath.menu": "Меню шиноби",
   "entity.shinobi_oath.mentor": "Наставник",
-  "entity.shinobi_oath.dark_examiner": "Тёмный экзаменатор"
+  "entity.shinobi_oath.dark_examiner": "Тёмный экзаменатор",
+  "item.shinobi_oath.fate_scroll": "Свиток судьбы"
 }

@@ -2,6 +2,8 @@ package dev.shinobioath.client;
 
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.skill.Clan;
+import dev.shinobioath.skill.SkillService;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,8 +28,8 @@ public class OathScreen extends Screen {
             boolean done = (d.completed & 1 << i) != 0;
             add(CHAPTERS[i] + (done ? " ✔" : ""), left + (i % 2) * 156, top + 20 + (i / 2) * 22, 152, open, 3, chapter);
         }
-        add("Стихия: огонь", left, top + 74, 152, !d.elementChosen, 3, 10);
-        add("Стихия: ветер", left + 156, top + 74, 152, !d.elementChosen, 3, 11);
+        addRenderableWidget(Button.builder(Component.literal("§6Дерево навыков"), b -> minecraft.setScreen(new SkillScreen()))
+                .bounds(left, top + 74, 308, 20).build());
         add("Щит Ока [R]", left, top + 100, 100, d.eyeStage >= 4, 1, 4);
         add("Покров [N]", left + 104, top + 100, 100, d.spirit > 0, 2, 0);
         add("Взрыв [U]", left + 208, top + 100, 100, d.cloak >= 3, 2, 1);
@@ -52,8 +54,18 @@ public class OathScreen extends Screen {
         renderBackground(g);
         int top = height / 2 - 90;
         g.drawCenteredString(font, title, width / 2, top + 4, 0x66CCFF);
-        g.drawCenteredString(font, "Огненный шар: Змея, Овца, Тигр", width / 2, top + 130, 0xFFAA33);
-        g.drawCenteredString(font, "Ладонь бури (ветер): Собака, Кабан", width / 2, top + 144, 0xAAFFDD);
+        PlayerData d = ClientState.data;
+        Clan clan = Clan.byId(d.clan);
+        String technique = switch (d.element) {
+            case "wind" -> "Ладонь бури: Собака, Кабан";
+            case "water" -> "Волна прилива: Тигр, Бык";
+            case "earth" -> "Каменные шипы: Крыса, Собака";
+            case "lightning" -> "Удар с неба: Заяц, Обезьяна";
+            default -> "Огненный шар: Змея, Овца, Тигр";
+        };
+        g.drawCenteredString(font, clan == null ? "Откройте свиток судьбы, чтобы получить клан"
+                : "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
+        g.drawCenteredString(font, technique, width / 2, top + 144, 0xAAFFDD);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
