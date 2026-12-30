@@ -7,6 +7,8 @@ import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.form.Form;
 import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.pact.Creature;
+import dev.shinobioath.pact.PactService;
 import dev.shinobioath.beast.BeastService;
 import dev.shinobioath.form.TransformService;
 import dev.shinobioath.eye.Doujutsu;
@@ -42,6 +44,10 @@ public final class AbilityService {
         }
         if (!d.learned(ability)) {
             say(p, "Умение ещё не изучено");
+            return;
+        }
+        if (Creature.of(ability) != null) {
+            PactService.key(p, Creature.of(ability));
             return;
         }
         if (BeastKind.ofAbility(ability) != null) {

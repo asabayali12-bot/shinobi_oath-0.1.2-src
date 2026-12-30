@@ -7,6 +7,11 @@ import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.form.Form;
+import dev.shinobioath.jutsu.JutsuEffect;
+import dev.shinobioath.pact.Creature;
+import dev.shinobioath.pact.Pact;
+import dev.shinobioath.pact.PactService;
+import dev.shinobioath.pact.PactSkills;
 import dev.shinobioath.Oath;
 import dev.shinobioath.beast.BeastAttacks;
 import dev.shinobioath.beast.BeastEntity;
@@ -595,6 +600,90 @@ public class MissionTests {
                 BeastService.forget(p.getUUID());
                 helper.succeed();
             });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "pacts", timeoutTicks = 300)
+    public static void summoningContracts(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        helper.runAfterDelay(20, () -> {
+            PlayerData d = PlayerData.get(p);
+            d.jp = 5000;
+            d.save(p);
+            PactService.sign(p, 0);
+            helper.assertTrue(PlayerData.get(p).pacts == 0, "signed without rank");
+            d = PlayerData.get(p);
+            d.ninjaXp = 3000;
+            d.chakra = 500;
+            d.save(p);
+            PactService.sign(p, 0);
+            d = PlayerData.get(p);
+            helper.assertTrue(PactService.signed(d, Pact.TOAD) && d.jp == 4900, "not signed");
+            helper.assertTrue(PactService.unlocked(d, Creature.POND) && !PactService.unlocked(d, Creature.BOMBER), "tier lock");
+
+            d.slots[0] = Creature.POND.number();
+            d.save(p);
+            AbilityService.use(p, 0);
+            helper.assertTrue(PactService.active(p).size() == 1 && PlayerData.get(p).chakra < 500, "slot did not summon");
+            var frog = PactService.active(p).get(0);
+            helper.assertTrue(frog.ownerPlayer() == p && JutsuEffect.friendly(p, frog), "not an ally");
+            PactService.addBond(p, Pact.TOAD, 30);
+            helper.assertTrue(PactService.unlocked(PlayerData.get(p), Creature.BOMBER), "second creature locked");
+            PactService.upgrade(p, Creature.POND.ordinal());
+            helper.assertTrue(PlayerData.get(p).creatureLevel[0] == 1, "no upgrade");
+
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(Pact.TOAD.food, 12));
+            PactService.task(p, 0);
+            d = PlayerData.get(p);
+            helper.assertTrue(d.pactStage[0] == 1 && p.getInventory().countItem(Pact.TOAD.food) == 4, "food task");
+            for (int i = 0; i < PactService.KILLS_NEEDED; i++) {
+                var prey = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+                prey.hurt(level.damageSources().mobAttack(frog), 1000.0f);
+            }
+            d = PlayerData.get(p);
+            helper.assertTrue(d.pactStage[0] == 2, "kill task " + d.pactCount[0]);
+            var champion = PactService.trial(p, Pact.TOAD);
+            helper.assertTrue(champion != null && champion.creature() == Creature.ELDER_TOAD, "no champion");
+            champion.hurt(level.damageSources().playerAttack(p), 100000.0f);
+            d = PlayerData.get(p);
+            helper.assertTrue(d.pactStage[0] == 3 && PactService.unlocked(d, Creature.ELDER_TOAD), "rare creature locked");
+            PactService.dismiss(p, Creature.POND);
+            helper.assertTrue(PactService.active(p).isEmpty(), "not dismissed");
+
+            // каждое из существ: появляется и применяет умение
+            d = PlayerData.get(p);
+            d.pacts = 0x7F;
+            for (int i = 0; i < d.pactBond.length; i++) {
+                d.pactBond[i] = 100;
+                d.pactStage[i] = 3;
+            }
+            d.save(p);
+            for (Creature c : Creature.values()) {
+                d = PlayerData.get(p);
+                d.chakra = 500;
+                d.save(p);
+                PactService.rest(p.getUUID());
+                p.teleportTo(level, center.x, center.y, center.z, -90.0f, 0.0f);
+                var summoned = PactService.summon(p, c);
+                helper.assertTrue(summoned != null && summoned.getMaxHealth() >= c.health, "not summoned: " + c);
+                summoned.setNoAi(true);
+                var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+                husk.setBaby(false);
+                husk.setNoAi(true);
+                husk.moveTo(summoned.getX() + 1.5, summoned.getY(), summoned.getZ(), 90.0f, 0.0f);
+                p.setHealth(10.0f);
+                helper.assertTrue(PactSkills.perform(summoned, c, husk, p, e -> e == husk, 1.0f), "skill failed: " + c);
+                PactService.dismiss(p, c);
+                husk.discard();
+                p.removeAllEffects();
+            }
+            PactService.forget(p.getUUID());
+            level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), e -> e != p)
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
         });
     }
 

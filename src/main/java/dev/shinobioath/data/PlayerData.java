@@ -4,6 +4,9 @@ import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.form.TransformService;
 import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.pact.Creature;
+import dev.shinobioath.pact.Pact;
+import dev.shinobioath.pact.PactService;
 import dev.shinobioath.beast.BeastService;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.eye.EyeKind;
@@ -28,6 +31,10 @@ public class PlayerData {
     public int forms, form = -1;
     /** Запечатанный зверь (-1 — нет), связь с ним 0–100 и биты одолённых зверей. */
     public int beast = -1, bond, conquered;
+    /** Контракты призыва (биты), отношения и задания по семействам, уровни существ. */
+    public int pacts;
+    public int[] pactBond = new int[Pact.values().length], pactStage = new int[Pact.values().length], pactCount = new int[Pact.values().length];
+    public int[] creatureLevel = new int[Creature.values().length];
     public int[] eyeStages = new int[EyeKind.values().length], eyeXp = new int[EyeKind.values().length];
     /** Применения и улучшения техник библиотеки. */
     public int[] uses = new int[Technique.values().length], upgrades = new int[Technique.values().length];
@@ -67,6 +74,11 @@ public class PlayerData {
         d.beast = t.contains("beast") ? t.getInt("beast") : -1;
         d.bond = t.getInt("bond");
         d.conquered = t.getInt("conquered");
+        d.pacts = t.getInt("pacts");
+        copy(t.getIntArray("pactBond"), d.pactBond);
+        copy(t.getIntArray("pactStage"), d.pactStage);
+        copy(t.getIntArray("pactCount"), d.pactCount);
+        copy(t.getIntArray("creatureLevel"), d.creatureLevel);
         d.form = t.contains("form") ? t.getInt("form") : -1;
         copy(t.getIntArray("eyeStages"), d.eyeStages);
         copy(t.getIntArray("eyeXp"), d.eyeXp);
@@ -122,6 +134,11 @@ public class PlayerData {
         t.putInt("beast", beast);
         t.putInt("bond", bond);
         t.putInt("conquered", conquered);
+        t.putInt("pacts", pacts);
+        t.putIntArray("pactBond", pactBond.clone());
+        t.putIntArray("pactStage", pactStage.clone());
+        t.putIntArray("pactCount", pactCount.clone());
+        t.putIntArray("creatureLevel", creatureLevel.clone());
         t.putInt("form", form);
         t.putIntArray("eyeStages", eyeStages.clone());
         t.putIntArray("eyeXp", eyeXp.clone());
@@ -179,6 +196,7 @@ public class PlayerData {
         Doujutsu.cooldowns(p, sent);
         TransformService.cooldowns(p, sent);
         BeastService.cooldowns(p, sent);
+        PactService.cooldowns(p, sent);
         Net.sync(p, sent);
     }
 
@@ -187,6 +205,8 @@ public class PlayerData {
         if (ability >= Technique.BASE && ability < Technique.BASE + Technique.values().length) {
             return rank().ordinal() >= Technique.values()[ability - Technique.BASE].rank.ordinal();
         }
+        Creature creature = Creature.of(ability);
+        if (creature != null) return PactService.unlocked(this, creature);
         BeastKind kind = BeastKind.ofAbility(ability);
         if (kind != null) return beast == kind.ordinal() && (!BeastKind.secondAbility(ability) || bond >= BeastService.SECOND_BOND);
         EyeAbility eye = EyeAbility.of(ability);

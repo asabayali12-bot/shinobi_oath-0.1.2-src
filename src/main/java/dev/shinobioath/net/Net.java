@@ -14,6 +14,8 @@ import dev.shinobioath.ability.ChakraService;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.form.TransformService;
+import dev.shinobioath.pact.Creature;
+import dev.shinobioath.pact.PactService;
 import dev.shinobioath.beast.BeastService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -25,7 +27,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "15";
+    private static final String V = "16";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -67,6 +69,10 @@ public final class Net {
                         else if (msg.value() == 2) BeastService.release(p);
                         else BeastService.shape(p);
                     }
+                    else if (msg.kind() == 19) PactService.sign(p, msg.value());
+                    else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
+                    else if (msg.kind() == 21) PactService.upgrade(p, msg.value());
+                    else if (msg.kind() == 22) PactService.task(p, msg.value());
                     else if (msg.kind() == 12) TransformService.toggle(p);
                     else if (msg.kind() == 13) TransformService.unlock(p, msg.value());
                     else if (msg.kind() == 14) TransformService.select(p, msg.value());

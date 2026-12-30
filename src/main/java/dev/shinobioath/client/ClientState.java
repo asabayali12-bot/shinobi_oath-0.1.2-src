@@ -18,6 +18,8 @@ public final class ClientState {
     public record Look(boolean created, String name, int village, int hair, int hairColor, int eye, int form, int gate, int vessel, boolean shape) {}
 
     public static boolean cloaked;
+    /** Биты существ, которые сейчас призваны. */
+    public static int summoned;
     public static int beastsTaken;
 
     /** Форма своего игрока, -1 — обычный вид. */
@@ -46,6 +48,7 @@ public final class ClientState {
         for (int i = 1; i < 128; i++) cooldown[i] = tag.getInt("cd" + i);
         data = PlayerData.read(tag);
         cloaked = tag.getBoolean("vessel");
+        summoned = tag.getInt("summoned");
         beastsTaken = tag.getInt("beastsTaken");
         activeForm = tag.contains("formActive") ? tag.getInt("formActive") : -1;
         eyesActive = tag.getBoolean("eyesActive");

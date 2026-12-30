@@ -31,5 +31,7 @@
  "entity.shinobi_oath.form_avatar": "Avatar",
  "key.shinobi_oath.vessel": "Beast cloak",
  "item.shinobi_oath.sealing_scroll": "Sealing Scroll",
- "entity.shinobi_oath.tailed_beast": "Tailed Beast"
+ "entity.shinobi_oath.tailed_beast": "Tailed Beast",
+ "entity.shinobi_oath.pact_creature": "Summoned creature",
+ "entity.shinobi_oath.pact_champion": "Champion"
 }

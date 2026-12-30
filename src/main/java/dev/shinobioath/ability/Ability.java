@@ -4,6 +4,7 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.form.FormAbility;
 import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.pact.Creature;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.skill.Clan;
@@ -13,7 +14,7 @@ public final class Ability {
     public static final int COUNT = 15;
     public static final int SLOTS = 7;
     /** Все номера умений вместе с библиотекой техник. */
-    public static final int TOTAL = BeastKind.BASE + BeastKind.values().length * 2 - 1;
+    public static final int TOTAL = Creature.BASE + Creature.values().length - 1;
     private static final String[] OTHER = {"Гендзюцу", "Чёрное пламя", "Шаг пустоты", "Копия техники", "Щит Ока", "Покров духа", "Взрыв покрова",
             "Удар вихря (тайдзюцу)", "Морок (гендзюцу)", "Режим чакры", "Призыв зверя"};
     private static final String[] OTHER_ICONS = {"genjutsu", "black_flame", "void_step", "copy", "eye_shield", "cloak", "burst", "taijutsu", "illusion", "chakra_mode", "summon"};
@@ -24,6 +25,7 @@ public final class Ability {
     }
 
     public static String title(PlayerData d, int ability) {
+        if (Creature.of(ability) != null) return Creature.of(ability).title;
         BeastKind beast = BeastKind.ofAbility(ability);
         if (beast != null) return BeastKind.secondAbility(ability) ? beast.second : beast.first;
         if (FormAbility.of(ability) != null) return FormAbility.of(ability).title;
@@ -39,6 +41,7 @@ public final class Ability {
     }
 
     public static String icon(PlayerData d, int ability) {
+        if (Creature.of(ability) != null) return "pact_" + Creature.of(ability).pact().id();
         if (BeastKind.ofAbility(ability) != null) return "beast_" + BeastKind.ofAbility(ability).id();
         if (FormAbility.of(ability) != null) return "form_" + FormAbility.of(ability).form().id();
         if (EyeAbility.of(ability) != null) return "eye_" + EyeAbility.of(ability).eye.id();

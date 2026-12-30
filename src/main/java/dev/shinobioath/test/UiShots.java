@@ -180,14 +180,20 @@ public final class UiShots {
                 d.save(p);
             });
         }
-        var beasts = dev.shinobioath.beast.BeastKind.values();
-        if (t == 700) mc.setScreen(new dev.shinobioath.client.BeastScreen());
-        if (t == 730) shot(mc, "b0_screen");
+        var pacts = dev.shinobioath.pact.Pact.values();
+        if (t == 695) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var d = dev.shinobioath.data.PlayerData.get(p);
+            d.pacts = 1;
+            d.pactBond[0] = 45;
+            d.pactStage[0] = 2;
+            d.save(p);
+        });
+        if (t == 700) mc.setScreen(new dev.shinobioath.client.PactScreen());
+        if (t == 730) shot(mc, "p0_screen");
         int step = (t - 740) / 60, part = (t - 740) % 60;
-        if (t >= 740 && step < beasts.length) {
-            var kind = beasts[step];
-            double far = 4.0 + kind.width * kind.scale * 2.1;
-            double high = kind.height * 0.6;
+        if (t >= 740 && step < pacts.length) {
+            var pact = pacts[step];
             if (part == 0) {
                 mc.setScreen(null);
                 mc.options.hideGui = true;
@@ -195,7 +201,9 @@ public final class UiShots {
                     focus = mc.player.position();
                     server.execute(() -> {
                         var p = server.getPlayerList().getPlayers().get(0);
-                        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() + 11.0, 180.0f, 0.0f);
+                        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() + 12.0, 180.0f, 0.0f);
+                        p.setInvisible(true);
+                        p.getInventory().clearContent();
                     });
                 }
                 var middle = focus;
@@ -203,51 +211,27 @@ public final class UiShots {
                     var p = server.getPlayerList().getPlayers().get(0);
                     p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(48.0), y -> y != p)
                             .forEach(net.minecraft.world.entity.Entity::discard);
-                    var beast = dev.shinobioath.beast.BeastService.spawn(p.serverLevel(), kind, middle, p.getUUID());
-                    beast.setNoAi(true);
-                    beast.moveTo(middle.x, middle.y, middle.z, 180.0f, 0.0f);
-                    beast.setYBodyRot(180.0f);
-                    beast.setYHeadRot(180.0f);
-                    p.setInvisible(true);
+                    for (int tier = 0; tier < 3; tier++) {
+                        var c = pact.creature(tier);
+                        var e = dev.shinobioath.Oath.PACT.get().create(p.serverLevel());
+                        e.setup(c, p, 0, 100000);
+                        e.setNoAi(true);
+                        e.setNoGravity(true);
+                        e.setCustomNameVisible(false);
+                        // слева направо, если смотреть с севера
+                        double x0 = tier == 0 ? 3.2 : tier == 1 ? 1.0 : -2.4;
+                        e.moveTo(middle.x + x0, middle.y, middle.z, 150.0f, 0.0f);
+                        e.yBodyRot = 150.0f;
+                        e.yHeadRot = 150.0f;
+                        p.serverLevel().addFreshEntity(e);
+                    }
                 });
             }
-            if (part == 30) camera(mc, 35.0f, far, high);
-            if (part == 40) shot(mc, "b_" + String.format("%02d", step) + "a_" + kind.id());
-            if (part == 42) camera(mc, 110.0f, far, high);
-            if (part == 50) shot(mc, "b_" + String.format("%02d", step) + "b_" + kind.id());
-            if (part == 55) mc.setCameraEntity(mc.player);
+            if (part == 40) camera(mc, 0.0f, 7.5, 1.6);
+            if (part == 52) shot(mc, "p_" + step + "_" + pact.id());
+            if (part == 56) mc.setCameraEntity(mc.player);
         }
-        int after = 740 + beasts.length * 60;
-        if (t == after) server.execute(() -> {
-            var p = server.getPlayerList().getPlayers().get(0);
-            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() - 11.0, 180.0f, 0.0f);
-            p.setInvisible(false);
-            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), y -> y != p)
-                    .forEach(net.minecraft.world.entity.Entity::discard);
-            var d = dev.shinobioath.data.PlayerData.get(p);
-            d.beast = 8;
-            d.bond = 100;
-            d.chakra = 225;
-            d.save(p);
-            dev.shinobioath.beast.BeastService.cloak(p);
-        });
-        if (t == after + 30) {
-            focus = null;
-            camera(mc, 145.0f, 4.5, 1.6);
-        }
-        if (t == after + 40) shot(mc, "j1_cloak");
-        if (t == after + 45) {
-            mc.setCameraEntity(mc.player);
-            mc.setScreen(new dev.shinobioath.client.BeastScreen());
-        }
-        if (t == after + 70) shot(mc, "j2_screen");
-        if (t == after + 75) {
-            mc.setScreen(null);
-            server.execute(() -> dev.shinobioath.beast.BeastService.shape(server.getPlayerList().getPlayers().get(0)));
-        }
-        if (t == after + 110) camera(mc, 35.0f, 12.0, 2.0);
-        if (t == after + 125) shot(mc, "j3_shape");
-        if (t == after + 135) mc.stop();
+        if (t == 740 + pacts.length * 60 + 10) mc.stop();
     }
 
     /** Точка, вокруг которой ставить камеру; null — сам игрок. */

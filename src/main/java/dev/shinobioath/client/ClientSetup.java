@@ -173,6 +173,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.JUTSU_EFFECT.get(), EffectRenderer::new);
         e.registerEntityRenderer(Oath.FORM_AVATAR.get(), FormAvatarRenderer::new);
         e.registerEntityRenderer(Oath.BEAST.get(), BeastRenderer::new);
+        e.registerEntityRenderer(Oath.PACT.get(), ctx -> new PactRenderer<>(ctx));
+        e.registerEntityRenderer(Oath.PACT_CHAMPION.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);
         e.registerEntityRenderer(Oath.SHELL_BEAST.get(), ctx -> new ShinobiRenderer<>(ctx, "shell_beast", 1.2f, m -> ItemStack.EMPTY));
         e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> new ShinobiRenderer<>(c, "scholar", 0.95f, m -> ItemStack.EMPTY));

@@ -10,6 +10,7 @@ import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.form.TransformService;
 import dev.shinobioath.beast.BeastService;
+import dev.shinobioath.pact.PactService;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
@@ -133,6 +134,7 @@ public class Events {
         Doujutsu.forget(e.getEntity().getUUID());
         TransformService.forget(e.getEntity().getUUID());
         BeastService.forget(e.getEntity().getUUID());
+        PactService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -195,6 +197,7 @@ public class Events {
             CompanionService.onKill(p, e.getEntity());
             Doujutsu.onKill(p);
             BeastService.onKill(p, e.getEntity());
+            PactService.onKill(p, e.getEntity(), e.getSource().getEntity());
             if (e.getEntity() instanceof Enemy) ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
         }
         if (e.getEntity() instanceof ServerPlayer dead) {
@@ -203,6 +206,7 @@ public class Events {
             Doujutsu.forget(dead.getUUID());
             TransformService.forget(dead.getUUID());
             BeastService.forget(dead.getUUID());
+            PactService.forget(dead.getUUID());
         }
     }
 }

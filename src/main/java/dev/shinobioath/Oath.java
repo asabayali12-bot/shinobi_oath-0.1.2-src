@@ -84,6 +84,13 @@ public class Oath {
     public static final RegistryObject<Item> SEALING_SCROLL = ITEMS.register("sealing_scroll",
             () -> new dev.shinobioath.beast.SealingScroll(new Item.Properties().stacksTo(16)));
 
+    public static final RegistryObject<EntityType<dev.shinobioath.pact.PactEntity>> PACT = ENTITIES.register("pact_creature",
+            () -> EntityType.Builder.<dev.shinobioath.pact.PactEntity>of(dev.shinobioath.pact.PactEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.2f).clientTrackingRange(8).build("pact_creature"));
+    public static final RegistryObject<EntityType<dev.shinobioath.pact.PactChampion>> PACT_CHAMPION = ENTITIES.register("pact_champion",
+            () -> EntityType.Builder.<dev.shinobioath.pact.PactChampion>of(dev.shinobioath.pact.PactChampion::new, MobCategory.MONSTER)
+                    .sized(2.0f, 2.4f).clientTrackingRange(10).build("pact_champion"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -111,6 +118,8 @@ public class Oath {
         e.put(REIGO.get(), Reigo.attributes().build());
         e.put(EXAMINER.get(), DarkExaminer.attributes().build());
         e.put(SPIRIT.get(), SpiritEntity.attributes().build());
+        e.put(PACT.get(), dev.shinobioath.pact.PactEntity.attributes().build());
+        e.put(PACT_CHAMPION.get(), dev.shinobioath.pact.PactChampion.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }
