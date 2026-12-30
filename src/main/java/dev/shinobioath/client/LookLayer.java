@@ -41,17 +41,20 @@ public class LookLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
 
     private static ModelPart hairStyle(int style) {
         MeshDefinition mesh = new MeshDefinition();
+        // шире верхнего слоя скина (±4.5), иначе он закрывает причёску
         CubeListBuilder cap = CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-4.45f, -9.0f, -4.45f, 8.9f, 1.6f, 8.9f)
-                .addBox(-4.45f, -8.0f, 3.5f, 8.9f, 4.5f, 1.0f);
-        if (style == 3) cap.addBox(-4.45f, -4.0f, 3.5f, 8.9f, 10.0f, 1.2f).addBox(-4.7f, -8.0f, -2.0f, 0.8f, 11.0f, 3.0f)
-                .addBox(3.9f, -8.0f, -2.0f, 0.8f, 11.0f, 3.0f);
-        if (style == 4) cap.addBox(-1.5f, -7.5f, 4.3f, 3.0f, 3.0f, 2.0f).addBox(-1.0f, -5.0f, 5.2f, 2.0f, 9.0f, 1.8f);
-        if (style == 5) cap.addBox(-2.0f, -12.0f, -0.5f, 4.0f, 3.2f, 4.0f);
+                .texOffs(0, 0).addBox(-4.8f, -9.5f, -4.8f, 9.6f, 2.2f, 9.6f)
+                .addBox(-4.8f, -8.0f, 3.7f, 9.6f, 5.0f, 1.2f)
+                .addBox(-4.9f, -8.0f, -3.0f, 0.5f, 3.5f, 7.0f).addBox(4.4f, -8.0f, -3.0f, 0.5f, 3.5f, 7.0f)
+                .addBox(-4.8f, -7.6f, -4.85f, 3.0f, 1.3f, 0.3f).addBox(1.0f, -7.6f, -4.85f, 3.8f, 0.9f, 0.3f);
+        if (style == 3) cap.addBox(-4.8f, -4.0f, 3.7f, 9.6f, 10.0f, 1.4f).addBox(-5.1f, -8.0f, -2.0f, 0.8f, 11.0f, 3.0f)
+                .addBox(4.3f, -8.0f, -2.0f, 0.8f, 11.0f, 3.0f);
+        if (style == 4) cap.addBox(-1.5f, -7.5f, 4.6f, 3.0f, 3.0f, 2.0f).addBox(-1.0f, -5.0f, 5.5f, 2.0f, 9.0f, 1.8f);
+        if (style == 5) cap.addBox(-2.0f, -12.5f, -0.5f, 4.0f, 3.2f, 4.0f);
         var root = mesh.getRoot().addOrReplaceChild("all", cap, PartPose.ZERO);
         if (style == 2) {
-            float[][] spikes = {{-2.5f, -9, -2.5f, -0.35f, 0.4f}, {1.8f, -9, -1.5f, -0.25f, -0.45f}, {0, -9.5f, 0.5f, 0.1f, 0.05f},
-                    {-2.8f, -8.8f, 1.5f, 0.45f, 0.55f}, {2.5f, -8.8f, 1.8f, 0.5f, -0.6f}, {0, -8.5f, 3.5f, 0.8f, 0}, {0.5f, -9, -3, -0.6f, -0.15f}};
+            float[][] spikes = {{-2.5f, -9.4f, -2.5f, -0.35f, 0.4f}, {1.8f, -9.4f, -1.5f, -0.25f, -0.45f}, {0, -9.9f, 0.5f, 0.1f, 0.05f},
+                    {-2.8f, -9.2f, 1.5f, 0.45f, 0.55f}, {2.5f, -9.2f, 1.8f, 0.5f, -0.6f}, {0, -8.8f, 3.8f, 0.8f, 0}, {0.5f, -9.4f, -3, -0.6f, -0.15f}};
             for (int i = 0; i < spikes.length; i++) {
                 float[] s = spikes[i];
                 root.addOrReplaceChild("spike" + i, CubeListBuilder.create().texOffs(0, 0).addBox(-1.1f, -3.6f, -1.1f, 2.2f, 3.8f, 2.2f),
