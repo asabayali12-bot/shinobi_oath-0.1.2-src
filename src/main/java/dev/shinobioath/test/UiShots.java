@@ -204,7 +204,7 @@ public final class UiShots {
                 dev.shinobioath.eye.Doujutsu.use(p, ability);
             });
             if (part == 14) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
-            if (part == 17) shot(mc, "e3_" + ability.name());
+            if (part == 13) shot(mc, "e3_" + ability.name());
         }
         if (t == 800 + show.length * 40 + 10) mc.stop();
     }

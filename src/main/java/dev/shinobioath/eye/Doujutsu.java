@@ -271,7 +271,7 @@ public final class Doujutsu {
                 Set<LivingEntity> struck = new HashSet<>();
                 for (double i = 1.0; i <= reach; i += 1.0) struck.addAll(near(p, eye.add(look.scale(i)).subtract(0, 0.8, 0), 0.8));
                 struck.forEach(e -> hit(p, e, 11.0f * power));
-                JutsuEffect.follow(p, JutsuEffect.BEAM, 10, (float) reach);
+                JutsuEffect.follow(p, JutsuEffect.BEAM, 20, (float) reach);
                 sound(p, SoundEvents.GUARDIAN_ATTACK, 1.8f);
             }
             case A8 -> { // Парение

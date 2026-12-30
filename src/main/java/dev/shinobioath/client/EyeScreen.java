@@ -46,7 +46,7 @@ public class EyeScreen extends Screen {
         EyeKind eye = EyeKind.values()[shownEye];
         for (EyeKind other : EyeKind.values()) {
             int i = other.ordinal();
-            addRenderableWidget(Button.builder(Component.literal((i == shownEye ? "§e" : "") + other.title.replace(" око", "").replace("Око ", "")), b -> {
+            addRenderableWidget(Button.builder(Component.literal((i == shownEye ? "§e" : "") + new String[]{"Янтарное", "Хрустальное", "Лазурное", "Тяжесть", "Затмение"}[i]), b -> {
                 shownEye = i;
                 selected = first(i);
                 rebuildWidgets();
