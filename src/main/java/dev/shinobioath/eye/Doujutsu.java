@@ -362,7 +362,7 @@ public final class Doujutsu {
     }
 
     private static void burst(ServerPlayer p, ParticleOptions particle, int count) {
-        p.serverLevel().sendParticles(particle, p.getX(), p.getY() + 1.6, p.getZ(), count, 0.5, 0.3, 0.5, 0.02);
+        p.serverLevel().sendParticles(particle, p.getX(), p.getY() + 0.7, p.getZ(), count / 2, 0.6, 0.3, 0.6, 0.02);
     }
 
     private static void spiral(ServerPlayer p, ParticleOptions dust, double radius) {

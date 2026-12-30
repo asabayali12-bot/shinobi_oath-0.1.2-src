@@ -145,16 +145,16 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
                 }
             }
             case JutsuEffect.BEAM -> {
-                pose.translate(0, 1.55, 0);
+                pose.translate(0, 1.25, 0);
                 pose.mulPose(Axis.YP.rotationDegrees(-facing));
                 pose.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
-                box(v, pose, -0.08f, -0.08f, 0.5f, 0.08f, 0.08f, size, 0xFFFFFF, fade);
-                box(v, pose, -0.22f, -0.22f, 0.5f, 0.22f, 0.22f, size, 0x40B8FF, 0.4f * fade);
-                for (float z = 1.0f; z < size; z += 2.0f) {
+                box(v, pose, -0.05f, -0.05f, 1.2f, 0.05f, 0.05f, size, 0xFFFFFF, fade);
+                box(v, pose, -0.12f, -0.12f, 1.2f, 0.12f, 0.12f, size, 0x40B8FF, 0.35f * fade);
+                for (float z = 2.0f; z < size; z += 2.0f) {
                     pose.pushPose();
                     pose.translate(0, 0, z);
                     pose.mulPose(Axis.XP.rotationDegrees(90));
-                    ring(v, pose, age * 30 + z * 40, 0, 0.34f, 0.04f, 0xBFE8FF, fade);
+                    ring(v, pose, age * 30 + z * 40, 0, 0.24f, 0.03f, 0xBFE8FF, fade);
                     pose.popPose();
                 }
             }
