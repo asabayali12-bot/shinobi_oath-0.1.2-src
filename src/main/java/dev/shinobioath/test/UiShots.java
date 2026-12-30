@@ -62,7 +62,7 @@ public final class UiShots {
             dev.shinobioath.companion.CompanionService.toggle(p);
             var c = p.serverLevel().getEntitiesOfClass(dev.shinobioath.companion.Companion.class, p.getBoundingBox().inflate(8.0)).get(0);
             c.setNoAi(true);
-            c.moveTo(p.getX() + 1.3, p.getY(), p.getZ() - 1.8, 0.0f, 0.0f);
+            c.moveTo(p.getX() + 2.2, p.getY(), p.getZ() - 3.5, 0.0f, 0.0f);
             c.setYHeadRot(0.0f);
             c.setYBodyRot(0.0f);
         });
