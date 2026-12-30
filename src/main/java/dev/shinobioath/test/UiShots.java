@@ -72,7 +72,7 @@ public final class UiShots {
             p.serverLevel().getEntitiesOfClass(dev.shinobioath.companion.Companion.class, p.getBoundingBox().inflate(8.0))
                     .forEach(c -> c.triggerAnim("action", "slash"));
         });
-        if (t == 207) shot(mc, "1b_slash");
+        if (t >= 204 && t <= 214 && t % 2 == 0) shot(mc, "1b_slash_" + t);
         if (t == 215) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         if (t == 260) shot(mc, "2_armor_katana");
         if (t == 261) {
