@@ -2,6 +2,7 @@ package dev.shinobioath.ability;
 
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.form.FormAbility;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.skill.Clan;
@@ -22,6 +23,7 @@ public final class Ability {
     }
 
     public static String title(PlayerData d, int ability) {
+        if (FormAbility.of(ability) != null) return FormAbility.of(ability).title;
         if (EyeAbility.of(ability) != null) return EyeAbility.of(ability).title;
         if (ability >= Technique.BASE) return Technique.values()[ability - Technique.BASE].title;
         if (ability == 1) {
@@ -34,6 +36,7 @@ public final class Ability {
     }
 
     public static String icon(PlayerData d, int ability) {
+        if (FormAbility.of(ability) != null) return "form_" + FormAbility.of(ability).form().id();
         if (EyeAbility.of(ability) != null) return "eye_" + EyeAbility.of(ability).eye.id();
         if (ability >= Technique.BASE) return Technique.values()[ability - Technique.BASE].name().toLowerCase(java.util.Locale.ROOT);
         if (ability == 1) return "element_" + (Jutsu.of(d.element) == null ? "fire" : d.element);

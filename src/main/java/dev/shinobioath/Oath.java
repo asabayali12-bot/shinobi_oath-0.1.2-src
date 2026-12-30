@@ -74,6 +74,10 @@ public class Oath {
     public static final RegistryObject<EntityType<ShellBeast>> SHELL_BEAST = ENTITIES.register("shell_beast",
             () -> EntityType.Builder.<ShellBeast>of(ShellBeast::new, MobCategory.MISC).sized(1.8f, 1.6f).build("shell_beast"));
 
+    public static final RegistryObject<EntityType<dev.shinobioath.form.FormAvatar>> FORM_AVATAR = ENTITIES.register("form_avatar",
+            () -> EntityType.Builder.<dev.shinobioath.form.FormAvatar>of(dev.shinobioath.form.FormAvatar::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(20).build("form_avatar"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);

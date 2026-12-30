@@ -1,4 +1,4 @@
-# Naruto Ultimate Shinobi RPG 0.14.0
+# Naruto Ultimate Shinobi RPG 0.15.0
 
 Требуется GeckoLib 4 (Forge 1.20.1). (Forge 1.20.1)
 

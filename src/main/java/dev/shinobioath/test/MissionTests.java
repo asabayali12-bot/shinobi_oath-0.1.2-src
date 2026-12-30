@@ -6,6 +6,10 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.form.Form;
+import dev.shinobioath.form.FormAvatar;
+import dev.shinobioath.form.TransformService;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.eye.EyeKind;
@@ -431,6 +435,68 @@ public class MissionTests {
                     .forEach(net.minecraft.world.entity.Entity::discard);
         }
         Doujutsu.forget(p.getUUID());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "forms", timeoutTicks = 300)
+    public static void formsUnlockChangeStatsAndCast(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        PlayerData d = PlayerData.get(p);
+        d.jp = 10000;
+        d.save(p);
+        TransformService.unlock(p, Form.SAGE.ordinal());
+        helper.assertTrue(PlayerData.get(p).forms == 0, "unlocked without rank");
+        d.ninjaXp = 3000;
+        d.eyeStages[EyeKind.AMBER.ordinal()] = 5;
+        d.save(p);
+        TransformService.unlock(p, Form.DRAGON.ordinal());
+        helper.assertTrue(PlayerData.get(p).forms == 0, "unlocked without the previous form");
+        double health = p.getMaxHealth(), damage = p.getAttributeValue(Attributes.ATTACK_DAMAGE), speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+
+        for (Form form : Form.values()) {
+            TransformService.unlock(p, form.ordinal());
+            d = PlayerData.get(p);
+            helper.assertTrue(TransformService.unlocked(d, form) && d.form == form.ordinal(), "not unlocked: " + form);
+            d.chakra = 500;
+            d.stamina = 260;
+            d.save(p);
+            p.setHealth(p.getMaxHealth());
+            TransformService.ready(p.getUUID());
+            TransformService.toggle(p);
+            helper.assertTrue(TransformService.active(p) == form, "not transformed: " + form);
+            helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, "damage unchanged: " + form);
+            int avatars = level.getEntitiesOfClass(FormAvatar.class, p.getBoundingBox().inflate(8.0), e -> e.isAlive()).size();
+            helper.assertTrue(avatars == (form.giant() ? 1 : 0), "avatars " + avatars + " for " + form);
+            TransformService.second(p);
+            for (int number = 0; number < 2; number++) {
+                var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+                husk.setBaby(false);
+                husk.setNoAi(true);
+                husk.moveTo(center.x + 3.0, center.y, center.z, 90.0f, 0.0f);
+                p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+                d = PlayerData.get(p);
+                d.chakra = 500;
+                d.stamina = 260;
+                d.save(p);
+                TransformService.ready(p.getUUID());
+                int gate = TransformService.gate(p);
+                AbilityService.use(p, Form.FIRST_SLOT + number);
+                boolean worked = PlayerData.get(p).chakra < 500 || PlayerData.get(p).stamina < 260 || TransformService.gate(p) > gate;
+                helper.assertTrue(worked, "ability did nothing: " + form.ability(number).title);
+                level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(40.0),
+                        e -> e != p && !(e instanceof FormAvatar)).forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            TransformService.toggle(p);
+            p.removeAllEffects();
+            helper.assertTrue(TransformService.active(p) == null, "still transformed: " + form);
+            helper.assertTrue(p.getMaxHealth() == health && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == damage
+                    && p.getAttributeValue(Attributes.MOVEMENT_SPEED) <= speed + 0.001, "stats stayed after " + form);
+            helper.assertTrue(level.getEntitiesOfClass(FormAvatar.class, p.getBoundingBox().inflate(16.0), e -> e.isAlive()).isEmpty(), "avatar stayed");
+        }
+        TransformService.forget(p.getUUID());
         helper.succeed();
     }
 

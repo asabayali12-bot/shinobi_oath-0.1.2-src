@@ -8,6 +8,7 @@ import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.form.TransformService;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
@@ -129,6 +130,7 @@ public class Events {
         ChakraService.forget(e.getEntity().getUUID());
         TechniqueService.forget(e.getEntity().getUUID());
         Doujutsu.forget(e.getEntity().getUUID());
+        TransformService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -162,11 +164,12 @@ public class Events {
         if (d.created && d.spec == 0 && p.tickCount % 100 == 0) p.heal(1.0f);
         ChakraService.second(p);
         Doujutsu.second(p);
+        TransformService.second(p);
     }
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && (TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()))) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()) || TransformService.absorb(p, e.getSource()))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -176,6 +179,8 @@ public class Events {
                 && e.getSource().getEntity() instanceof LivingEntity attacker && attacker != p) {
             StormEye.recordDanger(p, e.getAmount());
         }
+        // обычный удар игрока в форме
+        if (e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getEntity() != p) TransformService.melee(p, e.getEntity(), e.getAmount());
     }
 
     @SubscribeEvent
@@ -192,6 +197,7 @@ public class Events {
             ChakraService.forget(dead.getUUID());
             TechniqueService.forget(dead.getUUID());
             Doujutsu.forget(dead.getUUID());
+            TransformService.forget(dead.getUUID());
         }
     }
 }

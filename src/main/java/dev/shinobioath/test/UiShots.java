@@ -160,53 +160,79 @@ public final class UiShots {
                 p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
             });
         }
-        if (t == 690) server.execute(() -> {
-            var p = server.getPlayerList().getPlayers().get(0);
-            var d = dev.shinobioath.data.PlayerData.get(p);
-            d.ninjaXp = 3000;
-            d.clan = "uchiha";
-            d.jp = 1000;
-            p.getInventory().armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
-            d.save(p);
-            dev.shinobioath.eye.Doujutsu.improve(p, 0);
-            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 0.0f);
-        });
-        if (t == 691) {
+        if (t == 690) {
             mc.setScreen(null);
-            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                var level = p.serverLevel();
+                var floor = p.blockPosition().above(40);
+                for (int fx = -14; fx <= 14; fx++) for (int fz = -14; fz <= 14; fz++) {
+                    level.setBlockAndUpdate(floor.offset(fx, -1, fz), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+                p.teleportTo(level, floor.getX() + 0.5, floor.getY(), floor.getZ() + 0.5, 180.0f, 0.0f);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.ninjaXp = 3000;
+                d.jp = 10000;
+                d.forms = (1 << dev.shinobioath.form.Form.values().length) - 1;
+                d.form = 0;
+                p.getInventory().armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
+                p.getInventory().selected = 8;
+                d.save(p);
+            });
         }
-        if (t == 720) shot(mc, "e1_awaken");
-        if (t == 760) mc.setScreen(new dev.shinobioath.client.EyeScreen());
-        if (t == 790) shot(mc, "e2_screen");
-        String[] show = {"A0", "A3", "A6", "A7", "A12", "A15"};
-        int step = (t - 800) / 40, part = (t - 800) % 40;
-        if (t >= 800 && step < show.length) {
-            var ability = dev.shinobioath.eye.EyeAbility.valueOf(show[step]);
+        if (t == 700) mc.setScreen(new dev.shinobioath.client.FormScreen());
+        if (t == 730) shot(mc, "f0_screen");
+        var forms = dev.shinobioath.form.Form.values();
+        int step = (t - 740) / 70, part = (t - 740) % 70;
+        if (t >= 740 && step < forms.length) {
+            var form = forms[step];
+            double far = form == dev.shinobioath.form.Form.COLOSSUS ? 13.0 : form == dev.shinobioath.form.Form.BEAST ? 7.0
+                    : form == dev.shinobioath.form.Form.WARRIOR ? 8.0 : 3.6;
+            double high = form == dev.shinobioath.form.Form.COLOSSUS ? 5.0 : form.giant() ? 2.6 : 1.5;
             if (part == 0) {
                 mc.setScreen(null);
-                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = true;
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayers().get(0);
+                    if (dev.shinobioath.form.TransformService.active(p) != null) dev.shinobioath.form.TransformService.toggle(p);
                     p.removeAllEffects();
                     p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), y -> y != p)
                             .forEach(net.minecraft.world.entity.Entity::discard);
                     var d = dev.shinobioath.data.PlayerData.get(p);
-                    d.dojutsu = ability.eye.ordinal();
-                    d.eyeStages[d.dojutsu] = ability.eye.stages.length;
+                    d.form = form.ordinal();
                     d.chakra = 225;
+                    d.stamina = 180;
                     d.save(p);
-                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 15.0f);
+                    p.setHealth(p.getMaxHealth());
+                    dev.shinobioath.form.TransformService.ready(p.getUUID());
+                    dev.shinobioath.form.TransformService.toggle(p);
+                    if (form == dev.shinobioath.form.Form.GATES) for (int i = 0; i < 6; i++) {
+                        dev.shinobioath.form.TransformService.ready(p.getUUID());
+                        dev.shinobioath.form.TransformService.use(p, 0);
+                    }
                 });
             }
-            if (part == 8) server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                dev.shinobioath.eye.Doujutsu.ready(p.getUUID());
-                dev.shinobioath.eye.Doujutsu.use(p, ability);
-            });
-                        if (part == 9 && show[step].equals("A7")) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-            if (part == 13) shot(mc, "e3_" + ability.name());
+            if (part == 30) camera(mc, 30.0f, far, high);
+            if (part == 40) shot(mc, "f_" + String.format("%02d", step) + "a_" + form.id());
+            if (part == 45) camera(mc, 145.0f, far, high);
+            if (part == 55) shot(mc, "f_" + String.format("%02d", step) + "b_" + form.id());
+            if (part == 58) mc.setCameraEntity(mc.player);
         }
-        if (t == 800 + show.length * 40 + 10) mc.stop();
+        if (t == 740 + forms.length * 70 + 10) mc.stop();
+    }
+
+    /** Камера-стойка на расстоянии от игрока, смотрящая на него. */
+    private static void camera(net.minecraft.client.Minecraft mc, float yaw, double far, double high) {
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
+        double a = Math.toRadians(yaw);
+        double x = mc.player.getX() + Math.sin(a) * far, z = mc.player.getZ() - Math.cos(a) * far;
+        double y = mc.player.getY() + high + far * 0.12 - stand.getEyeHeight();
+        stand.moveTo(x, y, z, yaw, 7.0f);
+        stand.setOldPosAndRot();
+        stand.yHeadRot = yaw;
+        stand.yHeadRotO = yaw;
+        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        mc.setCameraEntity(stand);
     }
 
     private static void shot(Minecraft mc, String name) {

@@ -26,5 +26,7 @@
  "entity.shinobi_oath.companion": "Напарник",
  "entity.shinobi_oath.shuriken": "Сюрикен",
  "key.shinobi_oath.concentrate": "Концентрация чакры (держать)",
- "key.shinobi_oath.eyes": "Активация глаз"
+ "key.shinobi_oath.eyes": "Активация глаз",
+ "key.shinobi_oath.transform": "Превращение",
+ "entity.shinobi_oath.form_avatar": "Воплощение"
 }

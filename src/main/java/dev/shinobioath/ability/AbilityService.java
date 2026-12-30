@@ -5,6 +5,8 @@ import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.form.Form;
+import dev.shinobioath.form.TransformService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.skill.Clan;
@@ -25,6 +27,11 @@ public final class AbilityService {
 
     public static void use(ServerPlayer p, int slot) {
         if (slot < 0 || slot >= Ability.SLOTS) return;
+        // пока форма активна, две последние клавиши принадлежат ей
+        if (slot >= Form.FIRST_SLOT && TransformService.active(p) != null) {
+            TransformService.use(p, slot - Form.FIRST_SLOT);
+            return;
+        }
         PlayerData d = PlayerData.get(p);
         int ability = d.slots[slot];
         if (ability == 0) {

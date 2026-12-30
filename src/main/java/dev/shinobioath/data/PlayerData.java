@@ -2,6 +2,7 @@ package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.form.TransformService;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.eye.EyeKind;
 import dev.shinobioath.jutsu.Technique;
@@ -21,6 +22,8 @@ public class PlayerData {
     public int stamina = 100;
     /** Выбранный глаз (-1 — нет), ступени и опыт всех глаз. */
     public int dojutsu = -1;
+    /** Открытые формы (биты) и выбранная (-1 — нет). */
+    public int forms, form = -1;
     public int[] eyeStages = new int[EyeKind.values().length], eyeXp = new int[EyeKind.values().length];
     /** Применения и улучшения техник библиотеки. */
     public int[] uses = new int[Technique.values().length], upgrades = new int[Technique.values().length];
@@ -56,6 +59,8 @@ public class PlayerData {
         copy(t.getIntArray("uses"), d.uses);
         copy(t.getIntArray("upgrades"), d.upgrades);
         d.dojutsu = t.contains("dojutsu") ? t.getInt("dojutsu") : -1;
+        d.forms = t.getInt("forms");
+        d.form = t.contains("form") ? t.getInt("form") : -1;
         copy(t.getIntArray("eyeStages"), d.eyeStages);
         copy(t.getIntArray("eyeXp"), d.eyeXp);
         d.practice = t.getInt("practice");
@@ -106,6 +111,8 @@ public class PlayerData {
         t.putIntArray("uses", uses.clone());
         t.putIntArray("upgrades", upgrades.clone());
         t.putInt("dojutsu", dojutsu);
+        t.putInt("forms", forms);
+        t.putInt("form", form);
         t.putIntArray("eyeStages", eyeStages.clone());
         t.putIntArray("eyeXp", eyeXp.clone());
         t.putInt("practice", practice);
@@ -160,6 +167,7 @@ public class PlayerData {
         AbilityService.cooldowns(p, sent);
         TechniqueService.cooldowns(p, sent);
         Doujutsu.cooldowns(p, sent);
+        TransformService.cooldowns(p, sent);
         Net.sync(p, sent);
     }
 

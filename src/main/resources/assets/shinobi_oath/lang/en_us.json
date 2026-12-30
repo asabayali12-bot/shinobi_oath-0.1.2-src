@@ -26,5 +26,7 @@
  "entity.shinobi_oath.companion": "Companion",
  "entity.shinobi_oath.shuriken": "Shuriken",
  "key.shinobi_oath.concentrate": "Focus chakra (hold)",
- "key.shinobi_oath.eyes": "Activate eyes"
+ "key.shinobi_oath.eyes": "Activate eyes",
+ "key.shinobi_oath.transform": "Transform",
+ "entity.shinobi_oath.form_avatar": "Avatar"
 }

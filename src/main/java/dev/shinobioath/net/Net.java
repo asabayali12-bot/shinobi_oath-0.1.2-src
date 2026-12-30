@@ -13,6 +13,7 @@ import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.ability.ChakraService;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.form.TransformService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "13";
+    private static final String V = "14";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -56,6 +57,9 @@ public final class Net {
                     else if (msg.kind() == 4) SkillService.buy(p, msg.value());
                     else if (msg.kind() == 5) AbilityService.assign(p, msg.value() / 16, msg.value() % 16);
                     else if (msg.kind() == 6) AbilityService.clear(p, msg.value());
+                    else if (msg.kind() == 12) TransformService.toggle(p);
+                    else if (msg.kind() == 13) TransformService.unlock(p, msg.value());
+                    else if (msg.kind() == 14) TransformService.select(p, msg.value());
                     else if (msg.kind() == 9) Doujutsu.improve(p, msg.value());
                     else if (msg.kind() == 10) Doujutsu.select(p, msg.value());
                     else if (msg.kind() == 11) Doujutsu.toggle(p);
@@ -79,6 +83,8 @@ public final class Net {
         t.putInt("village", d.village);
         t.putInt("hair", d.hair);
         t.putInt("hairColor", d.hairColor);
+        t.putInt("form", TransformService.active(p) == null ? -1 : TransformService.active(p).ordinal());
+        t.putInt("gate", TransformService.gate(p));
         t.putInt("eye", Doujutsu.active(p.getUUID()) ? d.dojutsu : -1);
         return new Look(p.getUUID(), t);
     }
