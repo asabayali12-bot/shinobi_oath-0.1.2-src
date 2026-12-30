@@ -67,13 +67,13 @@ public final class UiShots {
             c.setYBodyRot(0.0f);
         });
         if (t == 200) shot(mc, "1_companion");
-        if (t == 205) server.execute(() -> {
+        if (t == 202) server.execute(() -> {
             var p = server.getPlayerList().getPlayers().get(0);
             p.serverLevel().getEntitiesOfClass(dev.shinobioath.companion.Companion.class, p.getBoundingBox().inflate(8.0))
                     .forEach(c -> c.triggerAnim("action", "slash"));
         });
-        if (t == 209) shot(mc, "1b_slash");
-        if (t == 201) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        if (t == 207) shot(mc, "1b_slash");
+        if (t == 215) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         if (t == 260) shot(mc, "2_armor_katana");
         if (t == 261) {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
