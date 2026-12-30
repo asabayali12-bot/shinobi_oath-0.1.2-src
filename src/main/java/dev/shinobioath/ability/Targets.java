@@ -8,13 +8,13 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-final class Targets {
+public final class Targets {
     static List<LivingEntity> around(ServerPlayer p, double radius) {
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius, 2.0, radius),
                 x -> x != p && x.isAlive() && p.hasLineOfSight(x));
     }
 
-    static LivingEntity lookAt(ServerPlayer p, double range) {
+    public static LivingEntity lookAt(ServerPlayer p, double range) {
         Vec3 start = p.getEyePosition();
         Vec3 reach = p.getLookAngle().scale(range);
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(p, start, start.add(reach),
