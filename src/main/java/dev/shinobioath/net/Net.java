@@ -14,6 +14,7 @@ import dev.shinobioath.ability.ChakraService;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.form.TransformService;
+import dev.shinobioath.beast.BeastService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "14";
+    private static final String V = "15";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -57,6 +58,15 @@ public final class Net {
                     else if (msg.kind() == 4) SkillService.buy(p, msg.value());
                     else if (msg.kind() == 5) AbilityService.assign(p, msg.value() / 16, msg.value() % 16);
                     else if (msg.kind() == 6) AbilityService.clear(p, msg.value());
+                    else if (msg.kind() == 15) BeastService.hunt(p, msg.value());
+                    else if (msg.kind() == 16) BeastService.buyScroll(p);
+                    else if (msg.kind() == 17) BeastService.key(p);
+                    else if (msg.kind() == 18) {
+                        if (msg.value() == 0) BeastService.talk(p);
+                        else if (msg.value() == 1) BeastService.demand(p);
+                        else if (msg.value() == 2) BeastService.release(p);
+                        else BeastService.shape(p);
+                    }
                     else if (msg.kind() == 12) TransformService.toggle(p);
                     else if (msg.kind() == 13) TransformService.unlock(p, msg.value());
                     else if (msg.kind() == 14) TransformService.select(p, msg.value());
@@ -85,6 +95,8 @@ public final class Net {
         t.putInt("hairColor", d.hairColor);
         t.putInt("form", TransformService.active(p) == null ? -1 : TransformService.active(p).ordinal());
         t.putInt("gate", TransformService.gate(p));
+        t.putInt("vessel", BeastService.cloaked(p) ? d.beast : -1);
+        t.putBoolean("shape", BeastService.shaped(p));
         t.putInt("eye", Doujutsu.active(p.getUUID()) ? d.dojutsu : -1);
         return new Look(p.getUUID(), t);
     }

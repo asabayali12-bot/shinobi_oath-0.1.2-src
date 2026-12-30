@@ -9,13 +9,16 @@ public final class ClientState {
     public static String title = "", goal = "";
     public static boolean marker;
 
-    public static final int[] cooldown = new int[96];
+    public static final int[] cooldown = new int[128];
     public static final int ANIMATION_TICKS = 14;
     /** id игрока -> {вид анимации, тик начала}. */
     public static final java.util.Map<Integer, int[]> animations = new java.util.HashMap<>();
     public static int ticks;
 
-    public record Look(boolean created, String name, int village, int hair, int hairColor, int eye, int form, int gate) {}
+    public record Look(boolean created, String name, int village, int hair, int hairColor, int eye, int form, int gate, int vessel, boolean shape) {}
+
+    public static boolean cloaked;
+    public static int beastsTaken;
 
     /** Форма своего игрока, -1 — обычный вид. */
     public static int activeForm = -1;
@@ -28,7 +31,7 @@ public final class ClientState {
     public static boolean openCreator;
 
     public static void look(java.util.UUID player, CompoundTag t) {
-        looks.put(player, new Look(t.getBoolean("created"), t.getString("name"), t.getInt("village"), t.getInt("hair"), t.getInt("hairColor"), t.getInt("eye"), t.getInt("form"), t.getInt("gate")));
+        looks.put(player, new Look(t.getBoolean("created"), t.getString("name"), t.getInt("village"), t.getInt("hair"), t.getInt("hairColor"), t.getInt("eye"), t.getInt("form"), t.getInt("gate"), t.getInt("vessel"), t.getBoolean("shape")));
         var level = net.minecraft.client.Minecraft.getInstance().level;
         var entity = level == null ? null : level.getPlayerByUUID(player);
         if (entity != null) entity.refreshDisplayName();
@@ -40,8 +43,10 @@ public final class ClientState {
     }
 
     public static void accept(CompoundTag tag) {
-        for (int i = 1; i < 96; i++) cooldown[i] = tag.getInt("cd" + i);
+        for (int i = 1; i < 128; i++) cooldown[i] = tag.getInt("cd" + i);
         data = PlayerData.read(tag);
+        cloaked = tag.getBoolean("vessel");
+        beastsTaken = tag.getInt("beastsTaken");
         activeForm = tag.contains("formActive") ? tag.getInt("formActive") : -1;
         eyesActive = tag.getBoolean("eyesActive");
         if (tag.getBoolean("openCreator")) openCreator = true;

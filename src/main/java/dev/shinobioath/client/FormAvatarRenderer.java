@@ -20,13 +20,13 @@ public class FormAvatarRenderer extends GeoEntityRenderer<FormAvatar> {
     public FormAvatarRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<FormAvatar>() {
             @Override
-            public ResourceLocation getModelResource(FormAvatar a) { return file("geo/entity/" + a.form().id() + ".geo.json"); }
+            public ResourceLocation getModelResource(FormAvatar a) { return file("geo/entity/" + (a.beast() == null ? a.form().id() : a.beast().model()) + ".geo.json"); }
 
             @Override
-            public ResourceLocation getTextureResource(FormAvatar a) { return file("textures/entity/" + a.form().id() + ".png"); }
+            public ResourceLocation getTextureResource(FormAvatar a) { return file("textures/entity/" + (a.beast() == null ? a.form().id() : a.beast().model()) + ".png"); }
 
             @Override
-            public ResourceLocation getAnimationResource(FormAvatar a) { return file("animations/entity/" + a.form().id() + ".animation.json"); }
+            public ResourceLocation getAnimationResource(FormAvatar a) { return file("animations/entity/" + (a.beast() == null ? a.form().id() : a.beast().model()) + ".animation.json"); }
         });
     }
 

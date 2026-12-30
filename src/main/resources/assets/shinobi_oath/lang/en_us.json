@@ -28,5 +28,8 @@
  "key.shinobi_oath.concentrate": "Focus chakra (hold)",
  "key.shinobi_oath.eyes": "Activate eyes",
  "key.shinobi_oath.transform": "Transform",
- "entity.shinobi_oath.form_avatar": "Avatar"
+ "entity.shinobi_oath.form_avatar": "Avatar",
+ "key.shinobi_oath.vessel": "Beast cloak",
+ "item.shinobi_oath.sealing_scroll": "Sealing Scroll",
+ "entity.shinobi_oath.tailed_beast": "Tailed Beast"
 }

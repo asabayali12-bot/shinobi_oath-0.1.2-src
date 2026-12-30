@@ -102,7 +102,7 @@ public class CreatorScreen extends Screen {
                 .bounds(left(), top() + 196, 158, 20).build());
         confirm.active = !CharacterService.cleanName(name).isEmpty();
         addRenderableWidget(Button.builder(Component.literal("Позже"), b -> onClose()).bounds(left() + 180, top() + 196, 70, 20).build());
-        ClientState.preview = new ClientState.Look(true, name, value[1], value[2], value[3], -1, -1, 0);
+        ClientState.preview = new ClientState.Look(true, name, value[1], value[2], value[3], -1, -1, 0, -1, false);
     }
 
     public void confirm() {

@@ -1,5 +1,7 @@
 package dev.shinobioath.form;
 
+import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.beast.BeastService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,6 +22,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class FormAvatar extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(FormAvatar.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(FormAvatar.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BEAST = SynchedEntityData.defineId(FormAvatar.class, EntityDataSerializers.INT);
     private static final RawAnimation APPEAR = RawAnimation.begin().thenPlay("animation.avatar.appear");
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.avatar.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.avatar.walk");
@@ -41,6 +44,14 @@ public class FormAvatar extends Entity implements GeoEntity {
         setYRot(p.getYRot());
     }
 
+    /** Облик хвостатого вместо формы. */
+    public void bindBeast(ServerPlayer p, BeastKind kind) {
+        bind(p, Form.BEAST);
+        entityData.set(BEAST, kind.ordinal());
+    }
+
+    public BeastKind beast() { return BeastKind.of(entityData.get(BEAST)); }
+
     public Form form() {
         Form form = Form.of(entityData.get(FORM));
         return form == null || !form.giant() ? Form.WARRIOR : form;
@@ -54,13 +65,15 @@ public class FormAvatar extends Entity implements GeoEntity {
     protected void defineSynchedData() {
         entityData.define(OWNER, -1);
         entityData.define(FORM, Form.WARRIOR.ordinal());
+        entityData.define(BEAST, -1);
     }
 
     @Override
     public void tick() {
         super.tick();
         Entity host = host();
-        if (!level().isClientSide && (owner == null || host != owner || !owner.isAlive() || TransformService.active(owner) != form())) {
+        boolean wanted = owner != null && (beast() == null ? TransformService.active(owner) == form() : BeastService.shaped(owner));
+        if (!level().isClientSide && (owner == null || host != owner || !owner.isAlive() || !wanted)) {
             discard();
             return;
         }

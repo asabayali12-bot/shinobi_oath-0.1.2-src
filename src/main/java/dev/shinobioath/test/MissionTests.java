@@ -7,6 +7,12 @@ import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.form.Form;
+import dev.shinobioath.Oath;
+import dev.shinobioath.beast.BeastAttacks;
+import dev.shinobioath.beast.BeastEntity;
+import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.beast.BeastService;
+import dev.shinobioath.beast.BeastWorld;
 import dev.shinobioath.form.FormAvatar;
 import dev.shinobioath.form.TransformService;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -506,6 +512,89 @@ public class MissionTests {
         }
         TransformService.forget(p.getUUID());
         helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "beasts", timeoutTicks = 400)
+    public static void tailedBeastsFightSealAndServe(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        helper.runAfterDelay(20, () -> {
+            // все десять: здоровье, обе атаки по манекену
+            for (BeastKind kind : BeastKind.values()) {
+                BeastEntity beast = BeastService.spawn(level, kind, center.add(-4, 0, 0), p.getUUID());
+                beast.setNoAi(true);
+                helper.assertTrue(beast.getMaxHealth() == kind.health && beast.getHealth() == kind.health, "health " + kind);
+                for (boolean second : new boolean[]{false, true}) {
+                    var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+                    husk.setBaby(false);
+                    husk.setNoAi(true);
+                    husk.moveTo(center.x + 3.0, center.y, center.z, 90.0f, 0.0f);
+                    int hit = BeastAttacks.perform(beast, kind, second, husk, e -> e == husk, 1.0f);
+                    helper.assertTrue(hit == 1 && husk.getHealth() < husk.getMaxHealth(), "attack missed: " + kind + " " + second);
+                    husk.discard();
+                }
+                beast.hurt(level.damageSources().generic(), 100000.0f);
+                helper.assertTrue(beast.isAlive() && beast.getHealth() < kind.health, "one blow killed " + kind);
+                beast.discard();
+            }
+            PlayerData d = PlayerData.get(p);
+            helper.assertTrue(BeastService.huntBlocked(d, BeastKind.ASH) != null, "hunt without rank");
+            d.ninjaXp = 3000;
+            d.jp = 100;
+            d.save(p);
+            helper.assertTrue(BeastService.huntBlocked(d, BeastKind.VOID) != null, "ten tails without the nine");
+            BeastService.buyScroll(p);
+            helper.assertTrue(PlayerData.get(p).jp == 50, "scroll price");
+
+            BeastEntity beast = BeastService.spawn(level, BeastKind.STORM, center.add(5, 0, 0), p.getUUID());
+            beast.setNoAi(true);
+            var scroll = new net.minecraft.world.item.ItemStack(Oath.SEALING_SCROLL.get());
+            BeastService.trySeal(p, beast, scroll);
+            helper.assertTrue(!beast.sealing(), "sealed a healthy beast");
+            beast.setHealth(beast.getMaxHealth() * 0.2f);
+            BeastService.trySeal(p, beast, scroll);
+            helper.assertTrue(beast.sealing() && scroll.isEmpty(), "sealing did not start");
+            helper.runAfterDelay(BeastEntity.SEAL_TICKS + 10, () -> {
+                PlayerData after = PlayerData.get(p);
+                helper.assertTrue(after.beast == BeastKind.STORM.ordinal() && beast.isRemoved(), "not sealed");
+                helper.assertTrue(BeastWorld.get(level.getServer()).holder(BeastKind.STORM).equals(p.getUUID()), "world does not know the holder");
+                int first = BeastKind.STORM.abilityNumber(0), second = BeastKind.STORM.abilityNumber(1);
+                helper.assertTrue(after.learned(first) && !after.learned(second), "bond gate");
+                double health = p.getMaxHealth(), damage = p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                after.chakra = 500;
+                after.save(p);
+                BeastService.demand(p);
+                BeastService.talk(p);
+                helper.assertTrue(PlayerData.get(p).bond == 5, "talk and demand " + PlayerData.get(p).bond);
+                helper.assertTrue(BeastService.cloak(p) && p.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, "cloak");
+                BeastService.rampage(p, BeastKind.STORM);
+                BeastService.calm(p);
+                helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == damage && p.getMaxHealth() == health, "stats stayed");
+                PlayerData bonded = PlayerData.get(p);
+                bonded.bond = 100;
+                bonded.chakra = 500;
+                bonded.slots[0] = first;
+                bonded.slots[1] = second;
+                bonded.save(p);
+                p.removeAllEffects();
+                helper.assertTrue(BeastService.shape(p) && p.getMaxHealth() > health, "shape");
+                for (int slot = 0; slot < 2; slot++) {
+                    int before = PlayerData.get(p).chakra;
+                    BeastService.ready(p.getUUID());
+                    AbilityService.use(p, slot);
+                    helper.assertTrue(PlayerData.get(p).chakra < before, "jinchuriki ability " + slot);
+                }
+                BeastService.release(p);
+                PlayerData free = PlayerData.get(p);
+                helper.assertTrue(free.beast == -1 && p.getMaxHealth() == health && BeastWorld.get(level.getServer()).holder(BeastKind.STORM) == null, "release");
+                level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(48.0), e -> e != p)
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+                BeastService.forget(p.getUUID());
+                helper.succeed();
+            });
         });
     }
 

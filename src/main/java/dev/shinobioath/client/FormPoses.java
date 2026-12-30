@@ -56,16 +56,21 @@ public final class FormPoses {
         arm.zRot = Mth.lerp(t, f[2], f[5]) * side;
     }
 
-    /** Барс заменяет игрока целиком. Выполняется первым, чтобы другие позы не начинали работу зря. */
+    private static boolean replaced(Player player) {
+        ClientState.Look look = ClientState.looks.get(player.getUUID());
+        return look != null && (look.shape() || Form.of(look.form()) == Form.BEAST);
+    }
+
+    /** Барс и облик зверя заменяют игрока целиком. Выполняется первым, чтобы другие позы не начинали работу зря. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void hide(RenderPlayerEvent.Pre e) {
-        if (form(e.getEntity()) == Form.BEAST) e.setCanceled(true);
+        if (replaced(e.getEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void hand(RenderHandEvent e) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (player != null && form(player) == Form.BEAST) e.setCanceled(true);
+        if (player != null && replaced(player)) e.setCanceled(true);
     }
 
     @SubscribeEvent

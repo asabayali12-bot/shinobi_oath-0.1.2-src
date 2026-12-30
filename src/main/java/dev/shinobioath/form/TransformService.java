@@ -112,6 +112,10 @@ public final class TransformService {
             revert(p, null);
             return;
         }
+        if (dev.shinobioath.beast.BeastService.shaped(p)) {
+            say(p, "Сначала выйдите из облика зверя");
+            return;
+        }
         PlayerData d = PlayerData.get(p);
         Form form = Form.of(d.form);
         if (form == null || !unlocked(d, form)) {

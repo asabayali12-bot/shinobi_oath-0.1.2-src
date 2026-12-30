@@ -40,13 +40,28 @@ public class FormLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
             float partialTick, float age, float headYaw, float headPitch) {
         ClientState.Look look = ClientState.looks.get(player.getUUID());
-        Form form = look == null || player.isInvisible() ? null : Form.of(look.form());
-        if (form == null) return;
+        if (look == null || player.isInvisible()) return;
+        Form form = Form.of(look.form());
+        var vessel = dev.shinobioath.beast.BeastKind.of(look.vessel());
+        if (form == null && vessel == null) return;
         this.pose = pose;
         this.buffers = buffers;
         this.light = light;
         var m = getParentModel();
         float wave = Mth.sin(age * 0.15f);
+        if (vessel != null) {
+            // покров своего зверя: пламя его цвета и столько же хвостов
+            int c = vessel.color;
+            box(m.head, -5.2f, -9.2f, -5.2f, 10.4f, 10.4f, 10.4f, c, 0.2f, true);
+            box(m.body, -5.1f, -0.7f, -3.1f, 10.2f, 13.4f, 6.2f, c, 0.28f, true);
+            box(m.rightArm, -3.8f, -2.8f, -2.8f, 5.6f, 13.6f, 5.6f, c, 0.28f, true);
+            box(m.leftArm, -1.8f, -2.8f, -2.8f, 5.6f, 13.6f, 5.6f, c, 0.28f, true);
+            for (int i = 0; i < vessel.tails; i++) {
+                float spread = vessel.tails == 1 ? 0 : -70 + 140f * i / (vessel.tails - 1);
+                tail(m.body, age + i * 13, spread, 7, 2.4f, c, 0xFFFFFF, 0.7f, true);
+            }
+        }
+        if (form == null) return;
         switch (form) {
             case SAGE -> {
                 // отметины у глаз, накидка с полами и большой свиток за спиной

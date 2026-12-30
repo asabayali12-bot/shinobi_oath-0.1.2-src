@@ -6,6 +6,8 @@ import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.form.Form;
+import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.beast.BeastService;
 import dev.shinobioath.form.TransformService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.eye.EyeAbility;
@@ -40,6 +42,10 @@ public final class AbilityService {
         }
         if (!d.learned(ability)) {
             say(p, "Умение ещё не изучено");
+            return;
+        }
+        if (BeastKind.ofAbility(ability) != null) {
+            BeastService.use(p, ability);
             return;
         }
         if (EyeAbility.of(ability) != null) {

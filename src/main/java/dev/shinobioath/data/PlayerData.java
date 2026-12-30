@@ -3,6 +3,8 @@ package dev.shinobioath.data;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.form.TransformService;
+import dev.shinobioath.beast.BeastKind;
+import dev.shinobioath.beast.BeastService;
 import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.eye.EyeKind;
 import dev.shinobioath.jutsu.Technique;
@@ -24,6 +26,8 @@ public class PlayerData {
     public int dojutsu = -1;
     /** Открытые формы (биты) и выбранная (-1 — нет). */
     public int forms, form = -1;
+    /** Запечатанный зверь (-1 — нет), связь с ним 0–100 и биты одолённых зверей. */
+    public int beast = -1, bond, conquered;
     public int[] eyeStages = new int[EyeKind.values().length], eyeXp = new int[EyeKind.values().length];
     /** Применения и улучшения техник библиотеки. */
     public int[] uses = new int[Technique.values().length], upgrades = new int[Technique.values().length];
@@ -60,6 +64,9 @@ public class PlayerData {
         copy(t.getIntArray("upgrades"), d.upgrades);
         d.dojutsu = t.contains("dojutsu") ? t.getInt("dojutsu") : -1;
         d.forms = t.getInt("forms");
+        d.beast = t.contains("beast") ? t.getInt("beast") : -1;
+        d.bond = t.getInt("bond");
+        d.conquered = t.getInt("conquered");
         d.form = t.contains("form") ? t.getInt("form") : -1;
         copy(t.getIntArray("eyeStages"), d.eyeStages);
         copy(t.getIntArray("eyeXp"), d.eyeXp);
@@ -112,6 +119,9 @@ public class PlayerData {
         t.putIntArray("upgrades", upgrades.clone());
         t.putInt("dojutsu", dojutsu);
         t.putInt("forms", forms);
+        t.putInt("beast", beast);
+        t.putInt("bond", bond);
+        t.putInt("conquered", conquered);
         t.putInt("form", form);
         t.putIntArray("eyeStages", eyeStages.clone());
         t.putIntArray("eyeXp", eyeXp.clone());
@@ -168,6 +178,7 @@ public class PlayerData {
         TechniqueService.cooldowns(p, sent);
         Doujutsu.cooldowns(p, sent);
         TransformService.cooldowns(p, sent);
+        BeastService.cooldowns(p, sent);
         Net.sync(p, sent);
     }
 
@@ -176,6 +187,8 @@ public class PlayerData {
         if (ability >= Technique.BASE && ability < Technique.BASE + Technique.values().length) {
             return rank().ordinal() >= Technique.values()[ability - Technique.BASE].rank.ordinal();
         }
+        BeastKind kind = BeastKind.ofAbility(ability);
+        if (kind != null) return beast == kind.ordinal() && (!BeastKind.secondAbility(ability) || bond >= BeastService.SECOND_BOND);
         EyeAbility eye = EyeAbility.of(ability);
         if (eye != null) return dojutsu == eye.eye.ordinal() && eyeStages[eye.eye.ordinal()] >= eye.stage;
         return switch (ability) {

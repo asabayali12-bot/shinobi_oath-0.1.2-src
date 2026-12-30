@@ -28,5 +28,8 @@
  "key.shinobi_oath.concentrate": "Концентрация чакры (держать)",
  "key.shinobi_oath.eyes": "Активация глаз",
  "key.shinobi_oath.transform": "Превращение",
- "entity.shinobi_oath.form_avatar": "Воплощение"
+ "entity.shinobi_oath.form_avatar": "Воплощение",
+ "key.shinobi_oath.vessel": "Покров зверя",
+ "item.shinobi_oath.sealing_scroll": "Свиток печати",
+ "entity.shinobi_oath.tailed_beast": "Хвостатый зверь"
 }

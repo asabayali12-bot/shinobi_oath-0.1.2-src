@@ -78,6 +78,12 @@ public class Oath {
             () -> EntityType.Builder.<dev.shinobioath.form.FormAvatar>of(dev.shinobioath.form.FormAvatar::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(20).build("form_avatar"));
 
+    public static final RegistryObject<EntityType<dev.shinobioath.beast.BeastEntity>> BEAST = ENTITIES.register("tailed_beast",
+            () -> EntityType.Builder.<dev.shinobioath.beast.BeastEntity>of(dev.shinobioath.beast.BeastEntity::new, MobCategory.MONSTER)
+                    .sized(3.0f, 2.5f).clientTrackingRange(10).build("tailed_beast"));
+    public static final RegistryObject<Item> SEALING_SCROLL = ITEMS.register("sealing_scroll",
+            () -> new dev.shinobioath.beast.SealingScroll(new Item.Properties().stacksTo(16)));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -91,7 +97,7 @@ public class Oath {
     private void creativeTab(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(FATE_SCROLL);
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
-            for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
+            for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, SEALING_SCROLL, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
         }
     }
 
@@ -105,5 +111,6 @@ public class Oath {
         e.put(REIGO.get(), Reigo.attributes().build());
         e.put(EXAMINER.get(), DarkExaminer.attributes().build());
         e.put(SPIRIT.get(), SpiritEntity.attributes().build());
+        e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

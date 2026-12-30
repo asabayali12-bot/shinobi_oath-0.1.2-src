@@ -37,6 +37,7 @@ public final class ClientSetup {
     private static boolean focusing;
     private static final KeyMapping EYES = key("eyes", 89);
     private static final KeyMapping TRANSFORM = key("transform", 66);
+    private static final KeyMapping VESSEL = key("vessel", 78);
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
@@ -60,12 +61,13 @@ public final class ClientSetup {
         e.register(FOCUS);
         e.register(EYES);
         e.register(TRANSFORM);
+        e.register(VESSEL);
     }
 
     private static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
         ClientState.ticks++;
-        for (int i = 1; i < 96; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
+        for (int i = 1; i < 128; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
         for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
         }
@@ -81,6 +83,7 @@ public final class ClientSetup {
         }
         while (EYES.consumeClick()) send(11, 0);
         while (TRANSFORM.consumeClick()) send(12, 0);
+        while (VESSEL.consumeClick()) send(17, 0);
         while (MENU.consumeClick()) {
             if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new OathScreen());
         }
@@ -122,6 +125,8 @@ public final class ClientSetup {
             g.drawString(font, d.rank().title + "   Око " + d.eyeStage, 8, 6, 0xFFD966);
             bar(g, font, 8, 17, d.chakra, d.maxChakra(), 0xFF2E86DE, "Чакра ");
             bar(g, font, 8, 29, d.stamina, d.maxStamina(), 0xFF3FA34D, "Силы ");
+            var beast = dev.shinobioath.beast.BeastKind.of(d.beast);
+            if (beast != null && ClientState.title.isEmpty()) g.drawString(font, beast.title + "  связь " + d.bond, 8, d.spirit > 0 ? 54 : 42, beast.color);
             if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 42, 0xFFAA33);
             // столбик у правого края не закрывает обзор и сообщения над панелью предметов
             int top = height / 2 - SLOTS.length * Slots.SIZE / 2;
@@ -134,7 +139,7 @@ public final class ClientSetup {
                     learned = true;
                 }
                 Slots.draw(g, x, y, ability, learned, false);
-                int left = ability >= 1 && ability < 96 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
+                int left = ability >= 1 && ability < 128 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
                 if (left > 0) {
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);
@@ -167,6 +172,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.THROWN_SHURIKEN.get(), ThrownItemRenderer::new);
         e.registerEntityRenderer(Oath.JUTSU_EFFECT.get(), EffectRenderer::new);
         e.registerEntityRenderer(Oath.FORM_AVATAR.get(), FormAvatarRenderer::new);
+        e.registerEntityRenderer(Oath.BEAST.get(), BeastRenderer::new);
         e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);
         e.registerEntityRenderer(Oath.SHELL_BEAST.get(), ctx -> new ShinobiRenderer<>(ctx, "shell_beast", 1.2f, m -> ItemStack.EMPTY));
         e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> new ShinobiRenderer<>(c, "scholar", 0.95f, m -> ItemStack.EMPTY));
