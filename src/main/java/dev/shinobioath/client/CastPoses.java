@@ -54,7 +54,7 @@ public final class CastPoses {
     public static void render(RenderPlayerEvent.Pre e) {
         Player player = e.getEntity();
         int[] state = ClientState.animations.get(player.getId());
-        if (state == null) return;
+        if (state == null || state[0] >= POSES.length) return;
         if (ClientState.ticks - state[1] >= ClientState.ANIMATION_TICKS) {
             ClientState.animations.remove(player.getId());
             return;

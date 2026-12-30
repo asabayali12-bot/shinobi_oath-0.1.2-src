@@ -1,6 +1,8 @@
 package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
+import dev.shinobioath.jutsu.Technique;
+import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.character.Choices;
 import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.net.Net;
@@ -14,6 +16,8 @@ public class PlayerData {
     public String name = "";
     public int ninjaXp, practice;
     public int stamina = 100;
+    /** Применения и улучшения техник библиотеки. */
+    public int[] uses = new int[Technique.values().length], upgrades = new int[Technique.values().length];
     public boolean created;
     public int village, hair, hairColor, style, spec;
     public String element = "fire";
@@ -43,6 +47,8 @@ public class PlayerData {
         d.clan = t.getString("clan");
         d.name = t.getString("name");
         d.ninjaXp = t.getInt("ninjaXp");
+        copy(t.getIntArray("uses"), d.uses);
+        copy(t.getIntArray("upgrades"), d.upgrades);
         d.practice = t.getInt("practice");
         d.stamina = t.contains("stamina") ? t.getInt("stamina") : 100;
         d.created = t.getBoolean("created");
@@ -88,6 +94,8 @@ public class PlayerData {
         t.putString("clan", clan);
         t.putString("name", name);
         t.putInt("ninjaXp", ninjaXp);
+        t.putIntArray("uses", uses.clone());
+        t.putIntArray("upgrades", upgrades.clone());
         t.putInt("practice", practice);
         t.putInt("stamina", stamina);
         t.putBoolean("created", created);
@@ -128,17 +136,25 @@ public class PlayerData {
         return t;
     }
 
+    private static void copy(int[] from, int[] to) {
+        System.arraycopy(from, 0, to, 0, Math.min(from.length, to.length));
+    }
+
     public void save(ServerPlayer p) {
         CompoundTag t = write();
         p.getPersistentData().put("shinobi_oath", t);
         CompoundTag sent = t.copy();
         MissionService.journal(this, sent);
         AbilityService.cooldowns(p, sent);
+        TechniqueService.cooldowns(p, sent);
         Net.sync(p, sent);
     }
 
     public boolean learned(int ability) {
         boolean hasClan = Clan.byId(clan) != null;
+        if (ability >= Technique.BASE && ability < Technique.BASE + Technique.values().length) {
+            return rank().ordinal() >= Technique.values()[ability - Technique.BASE].rank.ordinal();
+        }
         return switch (ability) {
             case 1 -> true;
             case 2 -> hasClan;

@@ -1,6 +1,7 @@
 package dev.shinobioath.companion;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.summon.Ally;
 import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.item.ThrownShuriken;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,7 +33,7 @@ import net.minecraft.world.level.Level;
 import java.util.UUID;
 
 /** Напарник-шиноби: следует за хозяином, дерётся, бросает сюрикены и растёт в уровне. */
-public class Companion extends PathfinderMob implements GeoEntity {
+public class Companion extends PathfinderMob implements GeoEntity, Ally {
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Companion.class, EntityDataSerializers.INT);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID owner;
@@ -71,7 +72,7 @@ public class Companion extends PathfinderMob implements GeoEntity {
 
     /** Кому засчитать победу: удар напарника считается ударом хозяина. */
     public static Entity credit(Entity attacker) {
-        if (attacker instanceof Companion c && c.ownerPlayer() != null) return c.ownerPlayer();
+        if (attacker instanceof Ally ally && ally.ownerPlayer() != null) return ally.ownerPlayer();
         return attacker;
     }
 
@@ -79,6 +80,7 @@ public class Companion extends PathfinderMob implements GeoEntity {
 
     public void setOwner(UUID owner) { this.owner = owner; }
 
+    @Override
     public ServerPlayer ownerPlayer() {
         return owner != null && level() instanceof ServerLevel s ? s.getServer().getPlayerList().getPlayer(owner) : null;
     }

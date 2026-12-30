@@ -2,12 +2,15 @@ package dev.shinobioath.ability;
 
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.skill.Clan;
 
 /** Всё, что можно поставить в слот. Номера: 1 — стихия, 2–4 — клан, 5–9 — Око, 10–11 — дух, 12–15 — общие техники. */
 public final class Ability {
     public static final int COUNT = 15;
     public static final int SLOTS = 7;
+    /** Все номера умений вместе с библиотекой техник. */
+    public static final int TOTAL = Technique.BASE + Technique.values().length - 1;
     private static final String[] OTHER = {"Гендзюцу", "Чёрное пламя", "Шаг пустоты", "Копия техники", "Щит Ока", "Покров духа", "Взрыв покрова",
             "Удар вихря (тайдзюцу)", "Морок (гендзюцу)", "Режим чакры", "Призыв зверя"};
     private static final String[] OTHER_ICONS = {"genjutsu", "black_flame", "void_step", "copy", "eye_shield", "cloak", "burst", "taijutsu", "illusion", "chakra_mode", "summon"};
@@ -18,6 +21,7 @@ public final class Ability {
     }
 
     public static String title(PlayerData d, int ability) {
+        if (ability >= Technique.BASE) return Technique.values()[ability - Technique.BASE].title;
         if (ability == 1) {
             Jutsu j = Jutsu.of(d.element);
             return j == null ? "Техника стихии" : j.title;
@@ -28,6 +32,7 @@ public final class Ability {
     }
 
     public static String icon(PlayerData d, int ability) {
+        if (ability >= Technique.BASE) return Technique.values()[ability - Technique.BASE].name().toLowerCase(java.util.Locale.ROOT);
         if (ability == 1) return "element_" + (Jutsu.of(d.element) == null ? "fire" : d.element);
         if (ability >= 5) return OTHER_ICONS[ability - 5];
         ClanAbility a = clanAbility(d, ability);

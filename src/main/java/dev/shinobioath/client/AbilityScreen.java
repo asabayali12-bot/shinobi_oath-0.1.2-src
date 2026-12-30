@@ -57,9 +57,11 @@ public class AbilityScreen extends Screen {
             }).bounds(slotX(slot) - 5, slotY() + 24, 30, 16).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Дерево навыков"), b -> minecraft.setScreen(new SkillScreen()))
-                .bounds(width / 2 - 104, height / 2 + 76, 100, 20).build());
+                .bounds(width / 2 - 154, height / 2 + 76, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§bБиблиотека техник"), b -> minecraft.setScreen(new JutsuScreen()))
+                .bounds(width / 2 - 50, height / 2 + 76, 110, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> minecraft.setScreen(new OathScreen()))
-                .bounds(width / 2 + 4, height / 2 + 76, 100, 20).build());
+                .bounds(width / 2 + 64, height / 2 + 76, 90, 20).build());
     }
 
     @Override

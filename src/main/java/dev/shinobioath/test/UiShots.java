@@ -144,7 +144,48 @@ public final class UiShots {
         if (t == 620) shot(mc, "10_focus");
         if (t == 621) mc.setScreen(new dev.shinobioath.client.AbilityScreen());
         if (t == 650) shot(mc, "11_abilities");
-        if (t == 660) mc.stop();
+        if (t == 655) {
+            mc.setScreen(new dev.shinobioath.client.JutsuScreen());
+        }
+        if (t == 680) shot(mc, "12_library");
+        if (t == 681) {
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                dev.shinobioath.ability.ChakraService.concentrate(p, false);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.ninjaXp = 3000;
+                d.save(p);
+                p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
+            });
+        }
+        String[] show = {"RASENGAN", "CHIDORI", "SHADOW_CLONE", "FIREBALL", "WATER_DRAGON", "WIND_BLADES", "EARTH_WALL", "THUNDER", "SHELL_SUMMON", "ILLUSION_MIST", "PUPPETRY", "COUNTER"};
+        int step = (t - 700) / 40, part = (t - 700) % 40;
+        if (t >= 700 && step < show.length) {
+            var technique = dev.shinobioath.jutsu.Technique.valueOf(show[step]);
+            if (part == 0) server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                var level = p.serverLevel();
+                level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), x -> x != p)
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+                var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+                husk.moveTo(p.getX(), p.getY(), p.getZ() - (technique.ordinal() == 0 ? 4.0 : 6.0), 0.0f, 0.0f);
+                husk.setNoAi(true);
+                level.addFreshEntity(husk);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.chakra = 500;
+                d.stamina = 500;
+                d.save(p);
+            });
+            if (part == 5) server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                dev.shinobioath.jutsu.TechniqueService.ready(p.getUUID());
+                dev.shinobioath.jutsu.TechniqueService.use(p, technique.ordinal());
+            });
+            if (part == (technique.ordinal() == 7 ? 17 : 13)) shot(mc, "j" + (10 + step));
+        }
+        if (t == 700 + show.length * 40 + 10) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

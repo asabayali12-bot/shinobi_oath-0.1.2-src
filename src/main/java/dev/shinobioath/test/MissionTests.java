@@ -6,6 +6,8 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.jutsu.Technique;
+import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.ability.ChakraService;
 import dev.shinobioath.data.Rank;
 import dev.shinobioath.character.CharacterService;
@@ -313,6 +315,64 @@ public class MissionTests {
         level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20.0), e -> e != p)
                 .forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "library", timeoutTicks = 200)
+    public static void everyTechniqueWorks(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        PlayerData d = PlayerData.get(p);
+        helper.assertTrue(d.learned(Technique.BASE + Technique.FIREBALL.ordinal()) && !d.learned(Technique.BASE + Technique.THUNDER.ordinal()), "rank lock");
+        for (Technique technique : Technique.values()) {
+            var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+            husk.setBaby(false);
+            husk.setNoAi(true);
+            husk.moveTo(center.x + 3.0, center.y, center.z, 90.0f, 0.0f);
+            p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+            d = PlayerData.get(p);
+            d.ninjaXp = 3000;
+            d.chakra = 500;
+            d.stamina = 500;
+            d.slots[0] = Technique.BASE + technique.ordinal();
+            d.save(p);
+            TechniqueService.ready(p.getUUID());
+            AbilityService.use(p, 0);
+            d = PlayerData.get(p);
+            helper.assertTrue(d.chakra < 500 && d.uses[technique.ordinal()] == 1, "technique did nothing: " + technique);
+            level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(30.0), e -> e != p)
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+            TechniqueService.forget(p.getUUID());
+        }
+        d = PlayerData.get(p);
+        d.uses[0] = 5;
+        d.jp = 100;
+        d.save(p);
+        TechniqueService.upgrade(p, 0);
+        d = PlayerData.get(p);
+        helper.assertTrue(d.upgrades[0] == 1 && d.jp == 0 && Technique.mastery(5) == 2, "upgrade not bought");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "fireball", timeoutTicks = 100)
+    public static void fireballFliesAndBurns(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(4), MobSpawnType.EVENT);
+        husk.setBaby(false);
+        husk.setNoAi(true);
+        husk.moveTo(center.x + 4.0, center.y, center.z, 90.0f, 0.0f);
+        p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+        float health = husk.getHealth();
+        PlayerData d = PlayerData.get(p);
+        d.slots[0] = Technique.BASE + Technique.FIREBALL.ordinal();
+        d.chakra = 100;
+        d.save(p);
+        AbilityService.use(p, 0);
+        helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < health, "fireball did not hit"));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

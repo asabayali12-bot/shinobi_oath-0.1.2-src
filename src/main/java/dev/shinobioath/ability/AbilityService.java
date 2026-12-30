@@ -2,6 +2,8 @@ package dev.shinobioath.ability;
 
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.jutsu.Technique;
+import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.StormEye;
 import dev.shinobioath.skill.Clan;
 import dev.shinobioath.spirit.VesselService;
@@ -29,6 +31,10 @@ public final class AbilityService {
         }
         if (!d.learned(ability)) {
             say(p, "Умение ещё не изучено");
+            return;
+        }
+        if (ability >= Technique.BASE) {
+            TechniqueService.use(p, ability - Technique.BASE);
             return;
         }
         if (ability >= 12) {
@@ -92,7 +98,7 @@ public final class AbilityService {
 
     /** Поставить умение в слот; если оно уже стоит в другом, слоты меняются местами. */
     public static void assign(ServerPlayer p, int ability, int slot) {
-        if (ability < 1 || ability > Ability.COUNT || slot < 0 || slot >= Ability.SLOTS) return;
+        if (ability < 1 || ability > Ability.TOTAL || slot < 0 || slot >= Ability.SLOTS) return;
         PlayerData d = PlayerData.get(p);
         if (!d.learned(ability)) return;
         for (int i = 0; i < Ability.SLOTS; i++) if (d.slots[i] == ability) d.slots[i] = d.slots[slot];

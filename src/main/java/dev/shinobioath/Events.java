@@ -13,6 +13,7 @@ import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.ability.ChakraService;
+import dev.shinobioath.jutsu.TechniqueService;
 import net.minecraft.world.entity.monster.Enemy;
 import dev.shinobioath.ability.ClanAbility;
 import dev.shinobioath.spirit.VesselService;
@@ -125,6 +126,7 @@ public class Events {
         StormEye.forget(e.getEntity().getUUID());
         AbilityService.forget(e.getEntity().getUUID());
         ChakraService.forget(e.getEntity().getUUID());
+        TechniqueService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -136,6 +138,11 @@ public class Events {
         var tag = e.getOriginal().getPersistentData().getCompound(Oath.ID).copy();
         if (e.isWasDeath() && tag.contains("element")) tag.putInt("cloak", 0);
         e.getEntity().getPersistentData().put(Oath.ID, tag);
+    }
+
+    @SubscribeEvent
+    public static void serverTick(TickEvent.ServerTickEvent e) {
+        if (e.phase == TickEvent.Phase.END) TechniqueService.tick(e.getServer().overworld().getGameTime());
     }
 
     @SubscribeEvent
@@ -156,7 +163,7 @@ public class Events {
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && StormEye.tryEvade(p, e.getSource())) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -179,6 +186,7 @@ public class Events {
         }
         if (e.getEntity() instanceof ServerPlayer dead) {
             ChakraService.forget(dead.getUUID());
+            TechniqueService.forget(dead.getUUID());
         }
     }
 }

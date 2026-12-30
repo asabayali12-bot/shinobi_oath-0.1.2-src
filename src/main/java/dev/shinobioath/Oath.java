@@ -6,6 +6,9 @@ import dev.shinobioath.boss.Reigo;
 import dev.shinobioath.mission.Mentor;
 import dev.shinobioath.mission.Scholar;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.jutsu.JutsuEffect;
+import dev.shinobioath.summon.ShadowClone;
+import dev.shinobioath.summon.ShellBeast;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.item.*;
 import net.minecraft.world.item.ArmorItem;
@@ -63,6 +66,14 @@ public class Oath {
     public static final RegistryObject<EntityType<ThrownShuriken>> THROWN_SHURIKEN = ENTITIES.register("shuriken",
             () -> EntityType.Builder.<ThrownShuriken>of(ThrownShuriken::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(4).updateInterval(10).build("shuriken"));
 
+    public static final RegistryObject<EntityType<JutsuEffect>> JUTSU_EFFECT = ENTITIES.register("jutsu_effect",
+            () -> EntityType.Builder.<JutsuEffect>of(JutsuEffect::new, MobCategory.MISC).sized(0.8f, 0.8f).clientTrackingRange(8)
+                    .updateInterval(2).build("jutsu_effect"));
+    public static final RegistryObject<EntityType<ShadowClone>> SHADOW_CLONE = ENTITIES.register("shadow_clone",
+            () -> EntityType.Builder.<ShadowClone>of(ShadowClone::new, MobCategory.MISC).sized(0.6f, 1.8f).build("shadow_clone"));
+    public static final RegistryObject<EntityType<ShellBeast>> SHELL_BEAST = ENTITIES.register("shell_beast",
+            () -> EntityType.Builder.<ShellBeast>of(ShellBeast::new, MobCategory.MISC).sized(1.8f, 1.6f).build("shell_beast"));
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -84,6 +95,8 @@ public class Oath {
         e.put(WARDEN.get(), MireWarden.attributes().build());
         e.put(MENTOR.get(), Mentor.attributes().build());
         e.put(COMPANION.get(), Companion.attributes().build());
+        e.put(SHADOW_CLONE.get(), ShadowClone.attributes().build());
+        e.put(SHELL_BEAST.get(), ShellBeast.attributes().build());
         e.put(SCHOLAR.get(), Scholar.attributes().build());
         e.put(REIGO.get(), Reigo.attributes().build());
         e.put(EXAMINER.get(), DarkExaminer.attributes().build());

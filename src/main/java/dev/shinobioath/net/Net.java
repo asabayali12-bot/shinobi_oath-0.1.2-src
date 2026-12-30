@@ -11,6 +11,7 @@ import dev.shinobioath.village.VillageService;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.ability.ChakraService;
+import dev.shinobioath.jutsu.TechniqueService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -21,9 +22,12 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "11";
+    private static final String V = "12";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
+
+    /** Номера анимаций от этого значения — позы техник библиотеки. */
+    public static final int JUTSU_ANIMATION = 16;
 
     public static void init() {
         CHANNEL.messageBuilder(Sync.class, 0, NetworkDirection.PLAY_TO_CLIENT)
@@ -51,6 +55,7 @@ public final class Net {
                     else if (msg.kind() == 4) SkillService.buy(p, msg.value());
                     else if (msg.kind() == 5) AbilityService.assign(p, msg.value() / 16, msg.value() % 16);
                     else if (msg.kind() == 6) AbilityService.clear(p, msg.value());
+                    else if (msg.kind() == 8) TechniqueService.upgrade(p, msg.value());
                     else if (msg.kind() == 7) ChakraService.concentrate(p, msg.value() == 1);
                 }).add();
     }

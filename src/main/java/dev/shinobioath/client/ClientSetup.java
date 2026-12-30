@@ -60,7 +60,7 @@ public final class ClientSetup {
     private static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
         ClientState.ticks++;
-        for (int i = 1; i < 16; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
+        for (int i = 1; i < 64; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
         for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
         }
@@ -108,7 +108,7 @@ public final class ClientSetup {
                 int ability = d.slots[i], x = width - Slots.SIZE - 4, y = top + i * Slots.SIZE;
                 boolean learned = ability > 0 && d.learned(ability);
                 Slots.draw(g, x, y, ability, learned, false);
-                int left = ability >= 1 && ability < 16 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
+                int left = ability >= 1 && ability < 64 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
                 if (left > 0) {
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);
@@ -139,6 +139,9 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.MENTOR.get(), c -> new ShinobiRenderer<>(c, "mentor", 1.0f, m -> ItemStack.EMPTY));
         e.registerEntityRenderer(Oath.COMPANION.get(), c -> new ShinobiRenderer<>(c, "companion", 0.95f, Companion::getMainHandItem));
         e.registerEntityRenderer(Oath.THROWN_SHURIKEN.get(), ThrownItemRenderer::new);
+        e.registerEntityRenderer(Oath.JUTSU_EFFECT.get(), EffectRenderer::new);
+        e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);
+        e.registerEntityRenderer(Oath.SHELL_BEAST.get(), ctx -> new ShinobiRenderer<>(ctx, "shell_beast", 1.2f, m -> ItemStack.EMPTY));
         e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> new ShinobiRenderer<>(c, "scholar", 0.95f, m -> ItemStack.EMPTY));
         e.registerEntityRenderer(Oath.REIGO.get(), c -> new ShinobiRenderer<>(c, "reigo", 1.1f, m -> new ItemStack(Oath.KATANA.get())));
         e.registerEntityRenderer(Oath.EXAMINER.get(), c -> new ShinobiRenderer<>(c, "dark_examiner", 1.15f, m -> new ItemStack(Oath.KUNAI.get())));
