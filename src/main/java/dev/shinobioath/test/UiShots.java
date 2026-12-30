@@ -191,13 +191,21 @@ public final class UiShots {
             if (part == 0) {
                 mc.setScreen(null);
                 mc.options.hideGui = true;
+                if (focus == null) {
+                    focus = mc.player.position();
+                    server.execute(() -> {
+                        var p = server.getPlayerList().getPlayers().get(0);
+                        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() + 11.0, 180.0f, 0.0f);
+                    });
+                }
+                var middle = focus;
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayers().get(0);
-                    p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), y -> y != p)
+                    p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(48.0), y -> y != p)
                             .forEach(net.minecraft.world.entity.Entity::discard);
-                    var beast = dev.shinobioath.beast.BeastService.spawn(p.serverLevel(), kind, p.position().add(0, 0, -0.1), p.getUUID());
+                    var beast = dev.shinobioath.beast.BeastService.spawn(p.serverLevel(), kind, middle, p.getUUID());
                     beast.setNoAi(true);
-                    beast.moveTo(p.getX(), p.getY(), p.getZ() - 0.1, 180.0f, 0.0f);
+                    beast.moveTo(middle.x, middle.y, middle.z, 180.0f, 0.0f);
                     beast.setYBodyRot(180.0f);
                     beast.setYHeadRot(180.0f);
                     p.setInvisible(true);
@@ -212,6 +220,7 @@ public final class UiShots {
         int after = 740 + beasts.length * 60;
         if (t == after) server.execute(() -> {
             var p = server.getPlayerList().getPlayers().get(0);
+            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() - 11.0, 180.0f, 0.0f);
             p.setInvisible(false);
             p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), y -> y != p)
                     .forEach(net.minecraft.world.entity.Entity::discard);
@@ -222,7 +231,10 @@ public final class UiShots {
             d.save(p);
             dev.shinobioath.beast.BeastService.cloak(p);
         });
-        if (t == after + 30) camera(mc, 145.0f, 4.5, 1.6);
+        if (t == after + 30) {
+            focus = null;
+            camera(mc, 145.0f, 4.5, 1.6);
+        }
         if (t == after + 40) shot(mc, "j1_cloak");
         if (t == after + 45) {
             mc.setCameraEntity(mc.player);
@@ -238,12 +250,16 @@ public final class UiShots {
         if (t == after + 135) mc.stop();
     }
 
+    /** Точка, вокруг которой ставить камеру; null — сам игрок. */
+    private static net.minecraft.world.phys.Vec3 focus;
+
     /** Камера-стойка на расстоянии от игрока, смотрящая на него. */
     private static void camera(net.minecraft.client.Minecraft mc, float yaw, double far, double high) {
         var stand = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityType.ARMOR_STAND, mc.level);
         double a = Math.toRadians(yaw);
-        double x = mc.player.getX() + Math.sin(a) * far, z = mc.player.getZ() - Math.cos(a) * far;
-        double y = mc.player.getY() + high + far * 0.12 - stand.getEyeHeight();
+        var at = focus != null ? focus : mc.player.position();
+        double x = at.x + Math.sin(a) * far, z = at.z - Math.cos(a) * far;
+        double y = at.y + high + far * 0.12 - stand.getEyeHeight();
         stand.moveTo(x, y, z, yaw, 7.0f);
         stand.setOldPosAndRot();
         stand.yHeadRot = yaw;
