@@ -2,6 +2,7 @@ package dev.shinobioath.skill;
 
 import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.data.PlayerData;
+import dev.shinobioath.character.Choices;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -17,6 +18,8 @@ public final class SkillService {
     private static final UUID HEALTH = UUID.fromString("5b0c1a52-6c1d-4a9e-9d55-0d2a6f1b7a01");
     private static final UUID SPEED = UUID.fromString("5b0c1a52-6c1d-4a9e-9d55-0d2a6f1b7a02");
     private static final UUID ARMOR = UUID.fromString("5b0c1a52-6c1d-4a9e-9d55-0d2a6f1b7a03");
+    private static final UUID DAMAGE = UUID.fromString("5b0c1a52-6c1d-4a9e-9d55-0d2a6f1b7a04");
+    private static final UUID SWING = UUID.fromString("5b0c1a52-6c1d-4a9e-9d55-0d2a6f1b7a05");
     private static final String[] ELEMENTS = {"fire", "wind", "water", "earth", "lightning"};
 
     public static void buy(ServerPlayer p, int index) {
@@ -68,9 +71,25 @@ public final class SkillService {
         double health = (Skill.BODY_1.owned(d.skills) ? 4 : 0) + (Skill.BODY_4.owned(d.skills) ? 6 : 0)
                 + (d.clan.equals("stone") ? 8 + clanRank * 4 : 0);
         double speed = (Skill.BODY_2.owned(d.skills) ? 0.10 : 0) + (d.clan.equals("gale") ? 0.15 + clanRank * 0.05 : 0);
+        Clan clan = d.clanData();
+        health += clan.health * d.clanScale();
+        speed += clan.speed * d.clanScale();
+        double damage = clan.damage * d.clanScale();
+        double armor = (Skill.BODY_3.owned(d.skills) ? 4 : 0) + clan.armor * d.clanScale();
+        double swing = 0;
+        if (d.created) {
+            var village = Choices.VILLAGES[Choices.index(d.village, Choices.VILLAGES.length)];
+            health += village.health();
+            speed += village.speed() + (d.style == 0 ? 0.05 : 0) + (d.spec == 1 ? 0.08 : 0);
+            damage += village.damage() + (d.style == 0 ? 2 : 0);
+            armor += village.armor() + (d.spec == 2 ? 3 : 0);
+            swing = d.style == 2 ? 0.10 : 0;
+        }
+        set(p, Attributes.ATTACK_DAMAGE, DAMAGE, damage, AttributeModifier.Operation.ADDITION);
+        set(p, Attributes.ATTACK_SPEED, SWING, swing, AttributeModifier.Operation.MULTIPLY_TOTAL);
         set(p, Attributes.MAX_HEALTH, HEALTH, health, AttributeModifier.Operation.ADDITION);
         set(p, Attributes.MOVEMENT_SPEED, SPEED, speed, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        set(p, Attributes.ARMOR, ARMOR, Skill.BODY_3.owned(d.skills) ? 4 : 0, AttributeModifier.Operation.ADDITION);
+        set(p, Attributes.ARMOR, ARMOR, armor, AttributeModifier.Operation.ADDITION);
         if (d.clan.equals("shade") && p.serverLevel().isNight() && d.cloak == 0) {
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, clanRank, false, false));
         }

@@ -6,6 +6,7 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.companion.CompanionService;
@@ -210,6 +211,52 @@ public class MissionTests {
         }
         helper.assertTrue(dodged > 0 && blocked > 0 && full > dodged + blocked, "defense " + dodged + "/" + blocked + "/" + full);
         helper.assertTrue(ShinobiAnims.defend(boss, p.damageSources().playerAttack(p), 100.0f) == 100.0f, "heavy hit was stopped");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "character", timeoutTicks = 200)
+    public static void createShinobiAndUseEveryClan(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("name", "  Рэй<>кен  ");
+        tag.putString("clan", "hyuga");
+        tag.putInt("village", 3);
+        tag.putInt("style", 2);
+        tag.putInt("kit", 0);
+        tag.putInt("hair", 99);
+        CharacterService.create(p, tag);
+        PlayerData d = PlayerData.get(p);
+        helper.assertTrue(d.created && d.name.equals("Рэйкен") && d.clan.equals("hyuga") && d.hair == 0 && d.village == 3, "created: " + d.name);
+        helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.KATANA.get())) && p.getInventory().contains(new ItemStack(Oath.SHURIKEN.get())), "no kit");
+        tag.putString("clan", "uchiha");
+        tag.putInt("hair", 2);
+        CharacterService.create(p, tag);
+        helper.assertTrue(PlayerData.get(p).clan.equals("hyuga") && PlayerData.get(p).hair == 2, "clan changed or hair not saved");
+
+        var center = p.position();
+        for (Clan clan : Clan.values()) {
+            if (clan.weight != 0) continue;
+            for (int ability = 2; ability <= 4; ability++) {
+                var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+                husk.setBaby(false);
+                husk.setNoAi(true);
+                husk.moveTo(center.x + 3.0, center.y, center.z, 90.0f, 0.0f);
+                p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+                d = PlayerData.get(p);
+                d.clan = clan.id;
+                d.skills = 1 << Skill.ABILITY_2.ordinal() | 1 << Skill.ABILITY_3.ordinal();
+                d.chakra = 500;
+                d.slots[0] = ability;
+                d.save(p);
+                AbilityService.forget(p.getUUID());
+                AbilityService.use(p, 0);
+                helper.assertTrue(PlayerData.get(p).chakra < 500, "ability did nothing: " + clan.id + " " + ability);
+                level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(40.0), e -> e != p)
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        }
         helper.succeed();
     }
 

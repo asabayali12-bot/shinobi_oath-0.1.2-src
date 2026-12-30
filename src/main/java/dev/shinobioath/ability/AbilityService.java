@@ -67,7 +67,7 @@ public final class AbilityService {
             }
             d = PlayerData.get(p);
             d.spend(cost);
-            cooldown = a.cooldownSeconds;
+            cooldown = d.created && d.style == 3 ? a.cooldownSeconds * 4 / 5 : a.cooldownSeconds;
             say(p, a.title);
             AbilityEffects.play(p, a.animation(), a.particle());
         }

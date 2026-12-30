@@ -1,6 +1,8 @@
 package dev.shinobioath;
 
 import dev.shinobioath.command.OathCommand;
+import dev.shinobioath.net.Net;
+import net.minecraft.network.chat.Component;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.data.PlayerData;
@@ -55,6 +57,27 @@ public class Events {
             }
         }
         sync(e.getEntity());
+        if (e.getEntity() instanceof ServerPlayer p) {
+            Net.look(p);
+            if (!PlayerData.get(p).created) {
+                var open = PlayerData.get(p).write();
+                open.putBoolean("openCreator", true);
+                Net.sync(p, open);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void tracking(PlayerEvent.StartTracking e) {
+        if (e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof ServerPlayer seen) Net.lookTo(viewer, seen);
+    }
+
+    @SubscribeEvent
+    public static void displayName(PlayerEvent.NameFormat e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            PlayerData d = PlayerData.get(p);
+            if (d.created) e.setDisplayname(Component.literal(d.name + " (" + e.getUsername().getString() + ")"));
+        }
     }
 
     @SubscribeEvent
@@ -84,10 +107,16 @@ public class Events {
     }
 
     @SubscribeEvent
-    public static void respawn(PlayerEvent.PlayerRespawnEvent e) { sync(e.getEntity()); }
+    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        sync(e.getEntity());
+        if (e.getEntity() instanceof ServerPlayer p) Net.look(p);
+    }
 
     @SubscribeEvent
-    public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) { sync(e.getEntity()); }
+    public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        sync(e.getEntity());
+        if (e.getEntity() instanceof ServerPlayer p) Net.look(p);
+    }
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
@@ -115,6 +144,8 @@ public class Events {
         MissionService.tick(p);
         VillageService.tick(p);
         PlayerData d = PlayerData.get(p);
+        // медик понемногу лечится
+        if (d.created && d.spec == 0 && p.tickCount % 100 == 0) p.heal(1.0f);
         if (d.chakra < d.maxChakra()) {
             d.chakra = Math.min(d.maxChakra(), d.chakra + d.regen());
             d.save(p);

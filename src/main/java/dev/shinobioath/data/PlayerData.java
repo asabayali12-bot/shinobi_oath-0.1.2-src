@@ -1,6 +1,7 @@
 package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
+import dev.shinobioath.character.Choices;
 import dev.shinobioath.ability.AbilityService;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.skill.Clan;
@@ -10,6 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 public class PlayerData {
     public String clan = "none";
+    public String name = "";
+    public boolean created;
+    public int village, hair, hairColor, style, spec;
     public String element = "fire";
     public String copied = "";
     public boolean elementChosen;
@@ -35,6 +39,13 @@ public class PlayerData {
         PlayerData d = new PlayerData();
         if (!t.contains("element")) return d;
         d.clan = t.getString("clan");
+        d.name = t.getString("name");
+        d.created = t.getBoolean("created");
+        d.village = t.getInt("village");
+        d.hair = t.getInt("hair");
+        d.hairColor = t.getInt("hairColor");
+        d.style = t.getInt("style");
+        d.spec = t.getInt("spec");
         d.element = t.getString("element");
         d.copied = t.getString("copied");
         d.elementChosen = t.getBoolean("elementChosen");
@@ -70,6 +81,13 @@ public class PlayerData {
     public CompoundTag write() {
         CompoundTag t = new CompoundTag();
         t.putString("clan", clan);
+        t.putString("name", name);
+        t.putBoolean("created", created);
+        t.putInt("village", village);
+        t.putInt("hair", hair);
+        t.putInt("hairColor", hairColor);
+        t.putInt("style", style);
+        t.putInt("spec", spec);
         t.putString("element", element);
         t.putString("copied", copied);
         t.putBoolean("elementChosen", elementChosen);
@@ -129,12 +147,14 @@ public class PlayerData {
 
     public int maxChakra() {
         return 100 + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
-                + (clan.equals("ember") ? 100 + clanRank() * 25 : 0);
+                + (clan.equals("ember") ? 100 + clanRank() * 25 : 0) + (int) (clanData().chakra * clanScale())
+                + (created && spec == 3 ? 40 : 0);
     }
 
     public int regen() {
         return 2 + (Skill.CHAKRA_2.owned(skills) ? 1 : 0) + (Skill.CHAKRA_4.owned(skills) ? 2 : 0)
-                + (clan.equals("tide") ? 2 + clanRank() : 0);
+                + (clan.equals("tide") ? 2 + clanRank() : 0) + (int) (clanData().regen * clanScale())
+                + (created ? Choices.VILLAGES[Choices.index(village, Choices.VILLAGES.length)].regen() + (spec == 3 ? 1 : 0) : 0);
     }
 
     public int jutsuCost(int base) {
@@ -143,8 +163,17 @@ public class PlayerData {
     }
 
     public float jutsuPower() {
-        return 1.0f + (Skill.JUTSU_2.owned(skills) ? 0.25f : 0) + (Skill.JUTSU_4.owned(skills) ? 0.35f : 0);
+        return 1.0f + (Skill.JUTSU_2.owned(skills) ? 0.25f : 0) + (Skill.JUTSU_4.owned(skills) ? 0.35f : 0)
+                + clanData().power * clanScale() + (created && style == 1 ? 0.15f : 0);
     }
+
+    /** Клан с числовыми бонусами; у кланов из свитка они нулевые и считаются отдельно. */
+    public Clan clanData() {
+        Clan c = Clan.byId(clan);
+        return c == null ? Clan.EMBER : c;
+    }
+
+    public float clanScale() { return 1.0f + 0.5f * clanRank(); }
 
     public boolean spend(int cost) {
         if (chakra < cost) return false;

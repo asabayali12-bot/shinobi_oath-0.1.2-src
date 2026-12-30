@@ -1,6 +1,9 @@
 package dev.shinobioath.net;
 
 import dev.shinobioath.client.ClientState;
+import dev.shinobioath.character.CharacterService;
+import dev.shinobioath.data.PlayerData;
+import java.util.UUID;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.story.Story;
 import dev.shinobioath.companion.CompanionService;
@@ -17,7 +20,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "9";
+    private static final String V = "10";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -28,6 +31,15 @@ public final class Net {
         CHANNEL.messageBuilder(Anim.class, 2, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(Anim::encode).decoder(Anim::decode)
                 .consumerMainThread((msg, ctx) -> ClientState.animate(msg.entity(), msg.animation())).add();
+        CHANNEL.messageBuilder(Look.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Look::encode).decoder(Look::decode)
+                .consumerMainThread((msg, ctx) -> ClientState.look(msg.player(), msg.tag())).add();
+        CHANNEL.messageBuilder(Create.class, 4, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(Create::encode).decoder(Create::decode)
+                .consumerMainThread((msg, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    if (p != null && p.isAlive() && !p.isSpectator() && msg.tag() != null) CharacterService.create(p, msg.tag());
+                }).add();
         CHANNEL.messageBuilder(Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Input::encode).decoder(Input::decode)
                 .consumerMainThread((msg, ctx) -> {
@@ -46,6 +58,39 @@ public final class Net {
         else if (value == 20) MissionService.callMentor(p);
         else if (value == 21) VillageService.requestBuild(p);
         else if (value == 22) CompanionService.toggle(p);
+    }
+
+    private static Look lookOf(ServerPlayer p) {
+        PlayerData d = PlayerData.get(p);
+        CompoundTag t = new CompoundTag();
+        t.putBoolean("created", d.created);
+        t.putString("name", d.name);
+        t.putInt("village", d.village);
+        t.putInt("hair", d.hair);
+        t.putInt("hairColor", d.hairColor);
+        return new Look(p.getUUID(), t);
+    }
+
+    /** Внешность игрока всем, кто его видит. */
+    public static void look(ServerPlayer p) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), lookOf(p));
+    }
+
+    public static void lookTo(ServerPlayer viewer, ServerPlayer seen) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), lookOf(seen));
+    }
+
+    public record Look(UUID player, CompoundTag tag) {
+        void encode(FriendlyByteBuf b) {
+            b.writeUUID(player);
+            b.writeNbt(tag);
+        }
+        static Look decode(FriendlyByteBuf b) { return new Look(b.readUUID(), b.readNbt()); }
+    }
+
+    public record Create(CompoundTag tag) {
+        void encode(FriendlyByteBuf b) { b.writeNbt(tag); }
+        static Create decode(FriendlyByteBuf b) { return new Create(b.readNbt()); }
     }
 
     public static void animate(ServerPlayer p, int animation) {

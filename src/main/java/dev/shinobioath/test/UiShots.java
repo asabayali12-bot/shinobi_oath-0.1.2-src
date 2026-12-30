@@ -114,7 +114,26 @@ public final class UiShots {
             for (var m : mobs) if (m instanceof software.bernie.geckolib.animatable.GeoEntity g) g.triggerAnim("action", names[i++ % names.length]);
         });
         if (t >= 446 && t <= 458 && t % 4 == 2) shot(mc, "7_actions_" + t);
-        if (t == 470) mc.stop();
+        if (t == 470) mc.setScreen(new dev.shinobioath.client.CreatorScreen());
+        if (t == 520) shot(mc, "8_creator");
+        if (t == 521) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(32.0)).forEach(net.minecraft.world.entity.Entity::discard);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("name", "Рэйкен");
+            tag.putString("clan", "uchiha");
+            tag.putInt("hair", 2);
+            tag.putInt("hairColor", 3);
+            tag.putInt("village", 0);
+            tag.putInt("kit", 1);
+            dev.shinobioath.character.CharacterService.create(p, tag);
+        });
+        if (t == 530) {
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        }
+        if (t == 580) shot(mc, "9_look");
+        if (t == 590) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

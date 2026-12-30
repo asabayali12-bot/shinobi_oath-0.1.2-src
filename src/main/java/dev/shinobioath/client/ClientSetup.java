@@ -40,6 +40,15 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void layers(EntityRenderersEvent.AddLayers e) {
+        for (String skin : e.getSkins()) {
+            if (e.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) {
+                renderer.addLayer(new LookLayer(renderer));
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
         for (KeyMapping k : SLOTS) e.register(k);
         e.register(MENU);
@@ -51,6 +60,10 @@ public final class ClientSetup {
         for (int i = 1; i <= 4; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
         for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
+        }
+        if (ClientState.openCreator && Minecraft.getInstance().screen == null) {
+            ClientState.openCreator = false;
+            Minecraft.getInstance().setScreen(new CreatorScreen());
         }
         while (MENU.consumeClick()) {
             if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new OathScreen());

@@ -34,11 +34,13 @@ public class OathScreen extends Screen {
                 .bounds(left + 156, top + 74, 152, 20).build());
         add("Построить деревню", left, top + 100, 152, true, 3, 21);
         add("Напарник: вкл/выкл", left + 156, top + 100, 152, true, 3, 22);
-        add("Позвать наставника", left, top + 164, 120, true, 3, 20);
+        add("Наставник", left, top + 164, 70, true, 3, 20);
+        addRenderableWidget(Button.builder(Component.literal("§bМой шиноби"), b -> minecraft.setScreen(new CreatorScreen()))
+                .bounds(left + 74, top + 164, 90, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Журнал"), b -> minecraft.setScreen(new JournalScreen()))
-                .bounds(left + 124, top + 164, 90, 20).build());
+                .bounds(left + 168, top + 164, 70, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> onClose())
-                .bounds(left + 218, top + 164, 90, 20).build());
+                .bounds(left + 242, top + 164, 66, 20).build());
     }
 
     private void add(String text, int x, int y, int w, boolean active, int kind, int value) {
@@ -58,7 +60,7 @@ public class OathScreen extends Screen {
         PlayerData d = ClientState.data;
         Clan clan = Clan.byId(d.clan);
         g.drawCenteredString(font, clan == null ? "Откройте свиток судьбы, чтобы получить клан"
-                : "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
+                : (d.created ? d.name + "   " : "") + "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
         g.drawCenteredString(font, "Семь слотов: настраиваются в «Умения и слоты»", width / 2, top + 144, 0xAAFFDD);
         super.render(g, mouseX, mouseY, partialTick);
     }
