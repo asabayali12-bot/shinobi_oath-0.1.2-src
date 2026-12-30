@@ -65,7 +65,14 @@ public class FormLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                 part(-8.5f, -2.4f, -2.0f, 1.6f, 4.8f, 4, 0x4A6B2A, 1, false);
                 part(6.9f, -2.4f, -2.0f, 1.6f, 4.8f, 4, 0x4A6B2A, 1, false);
                 pose.popPose();
-                motes(m.body, age, 5, 11, 0x7FD858, 1.2f);
+                // широкие рукава, высокий ворот и развевающиеся полы
+                box(m.rightArm, -4.0f, -2.8f, -2.9f, 5.8f, 8.6f, 5.8f, 0xC23B22, 1, false);
+                box(m.leftArm, -1.8f, -2.8f, -2.9f, 5.8f, 8.6f, 5.8f, 0xC23B22, 1, false);
+                box(m.rightArm, -4.1f, 5.6f, -3.0f, 6.0f, 1.2f, 6.0f, 0x221010, 1, false);
+                box(m.leftArm, -1.9f, 5.6f, -3.0f, 6.0f, 1.2f, 6.0f, 0x221010, 1, false);
+                box(m.body, -5.0f, -2.2f, 1.4f, 10.0f, 2.6f, 1.8f, 0xE8DCB0, 1, false);
+                coat(m.body, wave, 0xC23B22, 0x221010);
+                motes(m.body, age, 7, 12, 0x7FD858, 1.6f);
             }
             case LUMINARY -> {
                 // белый плащ, два рога, кольцо с семью светилами
