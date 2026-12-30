@@ -180,10 +180,16 @@ public final class UiShots {
             });
             if (part == 5) server.execute(() -> {
                 var p = server.getPlayerList().getPlayers().get(0);
+                if (technique.name().equals("WATER_DRAGON") || technique.name().equals("WIND_BLADES")) {
+                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 165.0f, -14.0f);
+                } else {
+                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
+                }
                 dev.shinobioath.jutsu.TechniqueService.ready(p.getUUID());
                 dev.shinobioath.jutsu.TechniqueService.use(p, technique.ordinal());
             });
             if (part == (technique.ordinal() == 7 ? 17 : 13)) shot(mc, "j" + (10 + step));
+            if (part == 8 || part == 24) shot(mc, "k" + (10 + step) + "_" + part);
         }
         if (t == 700 + show.length * 40 + 10) mc.stop();
     }

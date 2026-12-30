@@ -52,7 +52,7 @@ public class JutsuScreen extends Screen {
             addRenderableWidget(button);
         }
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> minecraft.setScreen(new AbilityScreen()))
-                .bounds(width / 2 - 50, top() + 196, 100, 20).build());
+                .bounds(width / 2 - 50, top() + 204, 100, 18).build());
     }
 
     @Override
