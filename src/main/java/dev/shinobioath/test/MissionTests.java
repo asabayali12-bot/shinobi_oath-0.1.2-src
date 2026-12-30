@@ -326,6 +326,8 @@ public class MissionTests {
 
     @GameTest(template = "empty", batch = "library", timeoutTicks = 200)
     public static void everyTechniqueWorks(GameTestHelper helper) {
+        // даём миру секунду: только что созданные существа видны не сразу
+        helper.runAfterDelay(20, () -> {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
@@ -360,6 +362,7 @@ public class MissionTests {
         d = PlayerData.get(p);
         helper.assertTrue(d.upgrades[0] == 1 && d.jp == 0 && Technique.mastery(5) == 2, "upgrade not bought");
         helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", batch = "fireball", timeoutTicks = 100)
@@ -384,6 +387,8 @@ public class MissionTests {
 
     @GameTest(template = "empty", batch = "eyes", timeoutTicks = 200)
     public static void eyesAwakenGrowAndCast(GameTestHelper helper) {
+        // даём миру секунду: только что созданные существа видны не сразу
+        helper.runAfterDelay(20, () -> {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
@@ -436,10 +441,13 @@ public class MissionTests {
         }
         Doujutsu.forget(p.getUUID());
         helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", batch = "forms", timeoutTicks = 300)
     public static void formsUnlockChangeStatsAndCast(GameTestHelper helper) {
+        // даём миру секунду: только что созданные существа видны не сразу
+        helper.runAfterDelay(20, () -> {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
         level.getServer().setDifficulty(Difficulty.NORMAL, true);
@@ -498,6 +506,7 @@ public class MissionTests {
         }
         TransformService.forget(p.getUUID());
         helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
