@@ -1,6 +1,7 @@
 package dev.shinobioath.companion;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.item.ThrownShuriken;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -11,12 +12,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -35,9 +34,6 @@ import java.util.UUID;
 /** Напарник-шиноби: следует за хозяином, дерётся, бросает сюрикены и растёт в уровне. */
 public class Companion extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Companion.class, EntityDataSerializers.INT);
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.companion.idle");
-    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.companion.walk");
-    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.companion.run");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID owner;
 
@@ -51,13 +47,7 @@ public class Companion extends PathfinderMob implements GeoEntity {
     public int visibleLevel() { return entityData.get(LEVEL); }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "move", 5, state -> state.setAndContinue(
-                !state.isMoving() ? IDLE : state.getLimbSwingAmount() > 0.6f ? RUN : WALK)));
-        controllers.add(new AnimationController<>(this, "action", 2, state -> PlayState.STOP)
-                .triggerableAnim("slash", RawAnimation.begin().thenPlay("animation.companion.slash"))
-                .triggerableAnim("throw", RawAnimation.begin().thenPlay("animation.companion.throw")));
-    }
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { ShinobiAnims.register(this, controllers); }
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
@@ -128,6 +118,8 @@ public class Companion extends PathfinderMob implements GeoEntity {
         if (tickCount % 10 == 0) choose(player);
         LivingEntity target = getTarget();
         if (target != null && tickCount % 40 == 0 && distanceTo(target) > 5.0f && hasLineOfSight(target)) throwAt(target);
+        setSprinting(distanceTo(target != null ? target : player) > 8.0f);
+        if (target != null && visibleLevel() >= 5 && tickCount % 200 == 0 && distanceTo(target) < 10.0f && hasLineOfSight(target)) fireBurst(target);
         if (target == null) {
             double distance = distanceTo(player);
             if (distance > 16.0 && player.onGround()) teleportTo(player.getX(), player.getY(), player.getZ());
@@ -149,6 +141,25 @@ public class Companion extends PathfinderMob implements GeoEntity {
         setTarget(next);
     }
 
+    /** Техника напарника с 5 уровня: огненная волна по цели. */
+    private void fireBurst(LivingEntity target) {
+        ShinobiAnims.play(this, "cast");
+        ServerLevel level = (ServerLevel) level();
+        Vec3 from = getEyePosition(), step = target.getEyePosition().subtract(from).scale(0.1);
+        for (int i = 1; i <= 10; i++) {
+            Vec3 at = from.add(step.scale(i));
+            level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 6, 0.15, 0.15, 0.15, 0.01);
+        }
+        playSound(SoundEvents.FIRECHARGE_USE, 0.8f, 1.0f);
+        if (target.hurt(damageSources().mobAttack(this), 4.0f + visibleLevel() / 2.0f)) target.setSecondsOnFire(3);
+    }
+
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity dead) {
+        ShinobiAnims.play(this, "victory");
+        return super.killedEntity(level, dead);
+    }
+
     private void throwAt(LivingEntity target) {
         ThrownShuriken shuriken = new ThrownShuriken(this, level());
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
@@ -163,7 +174,8 @@ public class Companion extends PathfinderMob implements GeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         // игроки и их техники не ранят напарников
         if (source.getEntity() instanceof Player || source.getEntity() instanceof Companion) return false;
-        return super.hurt(source, amount);
+        float passed = ShinobiAnims.defend(this, source, amount);
+        return passed > 0.0f && super.hurt(source, passed);
     }
 
     @Override

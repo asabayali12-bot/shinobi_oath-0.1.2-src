@@ -1,5 +1,10 @@
 package dev.shinobioath.mission;
 
+import dev.shinobioath.anim.ShinobiAnims;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -13,7 +18,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /** Учёный, которого нужно проводить: идёт за ближайшим игроком, не гибнет по дороге. */
-public class Scholar extends PathfinderMob {
+public class Scholar extends PathfinderMob implements GeoEntity {
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { ShinobiAnims.register(this, controllers); }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
     public Scholar(EntityType<? extends Scholar> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -37,6 +50,7 @@ public class Scholar extends PathfinderMob {
         if (tickCount % 10 != 0) return;
         Player player = level().getNearestPlayer(this, 128.0);
         if (player == null) return;
+        setSprinting(distanceTo(player) > 9.0f);
         double distance = distanceTo(player);
         // отставший учёный догоняет сразу, чтобы миссия не зависала
         if (distance > 20.0 && player.onGround()) teleportTo(player.getX(), player.getY(), player.getZ());

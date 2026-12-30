@@ -1,5 +1,10 @@
 package dev.shinobioath.boss;
 
+import dev.shinobioath.anim.ShinobiAnims;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import dev.shinobioath.data.PlayerData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -10,6 +15,8 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -21,7 +28,42 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public class MireWarden extends Monster {
+public class MireWarden extends Monster implements GeoEntity {
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { ShinobiAnims.register(this, controllers); }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    private boolean transformed;
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        float passed = ShinobiAnims.defend(this, source, amount);
+        if (passed <= 0.0f) return false;
+        boolean result = super.hurt(source, passed);
+        if (result && !level().isClientSide && !transformed && isAlive() && getHealth() < getMaxHealth() / 2.0f) {
+            transformed = true;
+            ShinobiAnims.play(this, "transform");
+            ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.0, getZ(), 60, 0.5, 1.0, 0.5, 0.08);
+        }
+        return result;
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        ShinobiAnims.play(this, "slash");
+        return super.doHurtTarget(target);
+    }
+
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity dead) {
+        ShinobiAnims.play(this, "victory");
+        return super.killedEntity(level, dead);
+    }
+
     private final ServerBossEvent bar = new ServerBossEvent(Component.literal("Страж Топей"),
             BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_6);
 
@@ -46,11 +88,13 @@ public class MireWarden extends Monster {
     protected void customServerAiStep() {
         super.customServerAiStep();
         float hp = getHealth() / getMaxHealth();
+        setSprinting(getTarget() != null && distanceTo(getTarget()) > 8.0f);
         bar.setProgress(hp);
         LivingEntity target = getTarget();
         if (target == null || (tickCount % 40 != 0 && tickCount % 120 != 0)) return;
         ServerLevel level = (ServerLevel) level();
         int phase = hp > 0.66f ? 1 : (hp > 0.33f ? 2 : 3);
+        if (phase >= 2) ShinobiAnims.play(this, "cast");
         if (phase == 1 && target instanceof ServerPlayer p && PlayerData.get(p).cloak > 0) phase = 2;
         if (phase >= 2 && tickCount % 40 == 0) {
             level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.0, getZ(), 150, 5.0, 1.5, 5.0, 0.01);

@@ -6,6 +6,7 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.village.VillageBuilder;
@@ -194,6 +195,22 @@ public class MissionTests {
             CompanionService.toggle(p);
             helper.assertTrue(c.isRemoved() && PlayerData.get(p).companionId.isEmpty(), "companion not dismissed");
         });
+    }
+
+    @GameTest(template = "empty", batch = "defense", timeoutTicks = 200)
+    public static void bossesDodgeAndBlock(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var boss = Oath.REIGO.get().create(helper.getLevel());
+        int dodged = 0, blocked = 0, full = 0;
+        for (int i = 0; i < 400; i++) {
+            float passed = ShinobiAnims.defend(boss, p.damageSources().playerAttack(p), 8.0f);
+            if (passed == 0.0f) dodged++;
+            else if (passed == 4.0f) blocked++;
+            else if (passed == 8.0f) full++;
+        }
+        helper.assertTrue(dodged > 0 && blocked > 0 && full > dodged + blocked, "defense " + dodged + "/" + blocked + "/" + full);
+        helper.assertTrue(ShinobiAnims.defend(boss, p.damageSources().playerAttack(p), 100.0f) == 100.0f, "heavy hit was stopped");
+        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

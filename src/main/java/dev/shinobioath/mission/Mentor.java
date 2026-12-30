@@ -1,5 +1,10 @@
 package dev.shinobioath.mission;
 
+import dev.shinobioath.anim.ShinobiAnims;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -14,7 +19,15 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-public class Mentor extends PathfinderMob {
+public class Mentor extends PathfinderMob implements GeoEntity {
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { ShinobiAnims.register(this, controllers); }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
     public Mentor(EntityType<? extends Mentor> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -41,7 +54,10 @@ public class Mentor extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer p) MissionService.talk(p);
+        if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer p) {
+            ShinobiAnims.play(this, "cast");
+            MissionService.talk(p);
+        }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 }

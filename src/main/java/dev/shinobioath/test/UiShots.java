@@ -84,7 +84,37 @@ public final class UiShots {
         if (t == 340) shot(mc, "4_inventory");
         if (t == 341) mc.setScreen(new OathScreen());
         if (t == 380) shot(mc, "5_menu");
-        if (t == 400) mc.stop();
+        if (t == 381) {
+            mc.setScreen(null);
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                var level = p.serverLevel();
+                level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(32.0)).forEach(net.minecraft.world.entity.Entity::discard);
+                p.getInventory().clearContent();
+                var types = java.util.List.of(dev.shinobioath.Oath.MENTOR.get(), dev.shinobioath.Oath.SCHOLAR.get(),
+                        dev.shinobioath.Oath.WARDEN.get(), dev.shinobioath.Oath.EXAMINER.get(), dev.shinobioath.Oath.REIGO.get());
+                for (int i = 0; i < types.size(); i++) {
+                    var m = types.get(i).create(level);
+                    m.moveTo(p.getX() - 4.0 + i * 2.0, p.getY(), p.getZ() - 5.0, 0.0f, 0.0f);
+                    m.setYHeadRot(0.0f);
+                    m.setYBodyRot(0.0f);
+                    m.setNoAi(true);
+                    m.setCustomNameVisible(false);
+                    level.addFreshEntity(m);
+                }
+                p.teleportTo(level, p.getX(), p.getY(), p.getZ(), 180.0f, 5.0f);
+            });
+        }
+        if (t == 440) shot(mc, "6_lineup");
+        if (t == 441) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var mobs = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16.0));
+            String[] names = {"cast", "block", "transform", "victory", "slash"};
+            int i = 0;
+            for (var m : mobs) if (m instanceof software.bernie.geckolib.animatable.GeoEntity g) g.triggerAnim("action", names[i++ % names.length]);
+        });
+        if (t >= 446 && t <= 458 && t % 4 == 2) shot(mc, "7_actions_" + t);
+        if (t == 470) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

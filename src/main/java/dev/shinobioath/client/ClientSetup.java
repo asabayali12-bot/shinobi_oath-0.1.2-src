@@ -1,5 +1,7 @@
 package dev.shinobioath.client;
 
+import net.minecraft.world.item.ItemStack;
+import dev.shinobioath.companion.Companion;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.shinobioath.Oath;
@@ -102,13 +104,13 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
-        e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f, skin("mire_warden")));
-        e.registerEntityRenderer(Oath.MENTOR.get(), c -> renderer(c, 1.0f, skin("mentor")));
-        e.registerEntityRenderer(Oath.COMPANION.get(), CompanionRenderer::new);
+        e.registerEntityRenderer(Oath.WARDEN.get(), c -> new ShinobiRenderer<>(c, "mire_warden", 1.15f, m -> new ItemStack(Oath.CLEAVER.get())));
+        e.registerEntityRenderer(Oath.MENTOR.get(), c -> new ShinobiRenderer<>(c, "mentor", 1.0f, m -> ItemStack.EMPTY));
+        e.registerEntityRenderer(Oath.COMPANION.get(), c -> new ShinobiRenderer<>(c, "companion", 0.95f, Companion::getMainHandItem));
         e.registerEntityRenderer(Oath.THROWN_SHURIKEN.get(), ThrownItemRenderer::new);
-        e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> renderer(c, 0.95f, skin("scholar")));
-        e.registerEntityRenderer(Oath.REIGO.get(), c -> renderer(c, 1.1f, skin("reigo")));
-        e.registerEntityRenderer(Oath.EXAMINER.get(), c -> renderer(c, 1.15f, skin("dark_examiner")));
+        e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> new ShinobiRenderer<>(c, "scholar", 0.95f, m -> ItemStack.EMPTY));
+        e.registerEntityRenderer(Oath.REIGO.get(), c -> new ShinobiRenderer<>(c, "reigo", 1.1f, m -> new ItemStack(Oath.KATANA.get())));
+        e.registerEntityRenderer(Oath.EXAMINER.get(), c -> new ShinobiRenderer<>(c, "dark_examiner", 1.15f, m -> new ItemStack(Oath.KUNAI.get())));
         e.registerEntityRenderer(Oath.SPIRIT.get(), c -> renderer(c, 2.5f, new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png")));
     }
 

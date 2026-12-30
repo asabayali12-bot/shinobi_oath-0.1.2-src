@@ -1,6 +1,7 @@
 package dev.shinobioath.companion;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.data.PlayerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,6 +75,7 @@ public final class CompanionService {
         d.save(p);
         if (up) {
             c.applyLevel(d.companionLevel, true);
+            ShinobiAnims.play(c, "transform");
             say(p, "Напарник достиг уровня " + d.companionLevel);
         }
     }
