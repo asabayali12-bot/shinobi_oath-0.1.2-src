@@ -4,12 +4,13 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.skill.Clan;
 
-/** Всё, что можно поставить в слот. Номера: 1 — стихия, 2–4 — клан, 5–9 — Око, 10–11 — дух. */
+/** Всё, что можно поставить в слот. Номера: 1 — стихия, 2–4 — клан, 5–9 — Око, 10–11 — дух, 12–15 — общие техники. */
 public final class Ability {
-    public static final int COUNT = 11;
+    public static final int COUNT = 15;
     public static final int SLOTS = 7;
-    private static final String[] OTHER = {"Гендзюцу", "Чёрное пламя", "Шаг пустоты", "Копия техники", "Щит Ока", "Покров духа", "Взрыв покрова"};
-    private static final String[] OTHER_ICONS = {"genjutsu", "black_flame", "void_step", "copy", "eye_shield", "cloak", "burst"};
+    private static final String[] OTHER = {"Гендзюцу", "Чёрное пламя", "Шаг пустоты", "Копия техники", "Щит Ока", "Покров духа", "Взрыв покрова",
+            "Удар вихря (тайдзюцу)", "Морок (гендзюцу)", "Режим чакры", "Призыв зверя"};
+    private static final String[] OTHER_ICONS = {"genjutsu", "black_flame", "void_step", "copy", "eye_shield", "cloak", "burst", "taijutsu", "illusion", "chakra_mode", "summon"};
 
     public static ClanAbility clanAbility(PlayerData d, int ability) {
         Clan clan = Clan.byId(d.clan);
@@ -41,6 +42,9 @@ public final class Ability {
             case 5, 8 -> "Око Бури, стадия 3";
             case 6, 7, 9 -> "Око Бури, стадия 4";
             case 10, 11 -> "нужен запечатанный дух";
+            case 13 -> "ранг Генин";
+            case 14 -> "ранг Чунин";
+            case 15 -> "ранг Джонин";
             default -> "";
         };
     }

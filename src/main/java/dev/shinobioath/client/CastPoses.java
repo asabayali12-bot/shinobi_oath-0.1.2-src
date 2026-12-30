@@ -14,10 +14,10 @@ import net.minecraftforge.fml.common.Mod;
 /** Позы рук при использовании умений, без сторонних библиотек. */
 @Mod.EventBusSubscriber(modid = "shinobi_oath", value = Dist.CLIENT)
 public final class CastPoses {
-    private static final HumanoidModel.ArmPose[] POSES = new HumanoidModel.ArmPose[4];
+    private static final HumanoidModel.ArmPose[] POSES = new HumanoidModel.ArmPose[6];
 
     static {
-        for (int type = 0; type < 4; type++) {
+        for (int type = 0; type < 6; type++) {
             int animation = type;
             POSES[type] = HumanoidModel.ArmPose.create("SHINOBI_CAST_" + type, false,
                     (model, entity, arm) -> pose(animation, progress(entity.getId()), arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm,
@@ -34,12 +34,15 @@ public final class CastPoses {
     private static void pose(int animation, float t, ModelPart arm, float side) {
         float in = Mth.sin(Math.min(1.0f, t * 3.0f) * Mth.HALF_PI);
         float out = t < 0.75f ? 1.0f : (1.0f - t) * 4.0f;
-        float power = in * out;
+        // концентрация держится ровно, без начала и конца
+        float power = animation == AbilityEffects.CONCENTRATE ? 1.0f : in * out;
         float x, y, z = 0.0f;
         switch (animation) {
             case AbilityEffects.RAISE -> { x = -2.9f; y = 0.0f; z = side * 0.35f; }
             case AbilityEffects.SLAM -> { x = t < 0.4f ? -2.8f : -0.5f; y = 0.0f; z = side * 0.15f; }
             case AbilityEffects.GUARD -> { x = -1.25f; y = -side * 0.75f; }
+            case AbilityEffects.CONCENTRATE -> { x = -0.95f; y = -side * 0.8f; }
+            case AbilityEffects.TRANSFORM -> { x = -0.35f; y = 0.0f; z = side * 1.15f; }
             default -> { x = -1.57f; y = -side * 0.12f; }
         }
         arm.xRot = Mth.lerp(power, arm.xRot, x);

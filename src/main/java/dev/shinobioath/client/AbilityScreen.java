@@ -115,7 +115,13 @@ public class AbilityScreen extends Screen {
         g.drawCenteredString(font, Ability.title(d, selected), mid, height / 2 - 44, 0xFFFFFF);
         ClanAbility a = Ability.clanAbility(d, selected);
         String info = !d.learned(selected) ? "Закрыто: " + Ability.requirement(selected)
-                : a != null ? a.cost + " чакры, перезарядка " + a.cooldownSeconds + " с" : "Нажмите на слот, чтобы поставить";
+                : a != null ? a.cost + " чакры, перезарядка " + a.cooldownSeconds + " с" : switch (selected) {
+                    case 12 -> "5 чакры и 30 выносливости, удар вблизи";
+                    case 13 -> "35 чакры, дурманит цель";
+                    case 14 -> "20 чакры на вход и 4 в секунду: сила и скорость";
+                    case 15 -> "60 чакры, зверь-союзник на минуту";
+                    default -> "Нажмите на слот, чтобы поставить";
+                };
         g.drawCenteredString(font, info, mid, height / 2 - 32, 0xAAAAAA);
         for (int slot = 0; slot < Ability.SLOTS; slot++) {
             int ability = d.slots[slot];

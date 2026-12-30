@@ -6,6 +6,8 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.ability.ChakraService;
+import dev.shinobioath.data.Rank;
 import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.companion.Companion;
@@ -257,6 +259,59 @@ public class MissionTests {
                         .forEach(net.minecraft.world.entity.Entity::discard);
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chakra", timeoutTicks = 200)
+    public static void chakraRanksAndTechniques(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        PlayerData d = PlayerData.get(p);
+        helper.assertTrue(d.learned(12) && !d.learned(13) && !d.learned(15), "locked techniques");
+        int max = d.maxChakra();
+        ChakraService.addXp(p, 100);
+        d = PlayerData.get(p);
+        helper.assertTrue(d.rank() == Rank.GENIN && d.maxChakra() == max + 25 && d.learned(13), "genin");
+        ChakraService.addXp(p, 1100);
+        d = PlayerData.get(p);
+        helper.assertTrue(d.rank() == Rank.JONIN && d.chakraControl() == 30 && d.jutsuCost(100) == 93, "jonin " + d.jutsuCost(100));
+
+        // концентрация восстанавливает в пять раз быстрее
+        d.chakra = 0;
+        d.save(p);
+        p.setOnGround(true);
+        ChakraService.concentrate(p, true);
+        ChakraService.second(p);
+        d = PlayerData.get(p);
+        helper.assertTrue(d.chakra == d.regen() * 5, "concentration " + d.chakra);
+        ChakraService.concentrate(p, false);
+
+        d.chakra = d.maxChakra();
+        d.stamina = d.maxStamina();
+        d.save(p);
+        var center = p.position();
+        var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(2), MobSpawnType.EVENT);
+        husk.setBaby(false);
+        husk.setNoAi(true);
+        husk.moveTo(center.x + 2.0, center.y, center.z, 90.0f, 0.0f);
+        p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+        for (int ability = 12; ability <= 15; ability++) {
+            d = PlayerData.get(p);
+            int chakra = d.chakra, stamina = d.stamina;
+            d.slots[0] = ability;
+            d.save(p);
+            AbilityService.use(p, 0);
+            helper.assertTrue(PlayerData.get(p).chakra < chakra, "technique did nothing " + ability);
+            if (ability == 12) helper.assertTrue(PlayerData.get(p).stamina == stamina - 30, "no stamina spent");
+        }
+        helper.assertTrue(ChakraService.inMode(p), "chakra mode off");
+        int before = PlayerData.get(p).chakra;
+        ChakraService.second(p);
+        helper.assertTrue(PlayerData.get(p).chakra == before - 4, "mode does not drain");
+        ChakraService.forget(p.getUUID());
+        level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20.0), e -> e != p)
+                .forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
     }
 

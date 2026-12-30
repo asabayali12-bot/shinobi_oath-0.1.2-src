@@ -33,6 +33,8 @@ public final class ClientSetup {
     private static final KeyMapping[] SLOTS = {key("ability1", 90), key("ability2", 88), key("ability3", 67), key("ability4", 86),
             key("ability5", 71), key("ability6", 72), key("ability7", 74)};
     private static final KeyMapping MENU = key("menu", 77);
+    private static final KeyMapping FOCUS = key("concentrate", 82);
+    private static boolean focusing;
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
@@ -52,12 +54,13 @@ public final class ClientSetup {
     public static void keys(RegisterKeyMappingsEvent e) {
         for (KeyMapping k : SLOTS) e.register(k);
         e.register(MENU);
+        e.register(FOCUS);
     }
 
     private static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
         ClientState.ticks++;
-        for (int i = 1; i <= 4; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
+        for (int i = 1; i < 16; ++i) if (ClientState.cooldown[i] > 0) ClientState.cooldown[i]--;
         for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
         }
@@ -65,9 +68,22 @@ public final class ClientSetup {
             ClientState.openCreator = false;
             Minecraft.getInstance().setScreen(new CreatorScreen());
         }
+        // клавиша концентрации действует, пока её держат
+        boolean focus = FOCUS.isDown() && Minecraft.getInstance().screen == null;
+        if (focus != focusing) {
+            focusing = focus;
+            send(7, focus ? 1 : 0);
+        }
         while (MENU.consumeClick()) {
             if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new OathScreen());
         }
+    }
+
+    private static void bar(net.minecraft.client.gui.GuiGraphics g, Font font, int x, int y, int value, int max, int color, String name) {
+        int width = 110, filled = max <= 0 ? 0 : Math.min(width - 2, (width - 2) * value / max);
+        g.fill(x, y, x + width, y + 11, 0xC0101018);
+        g.fill(x + 1, y + 1, x + 1 + filled, y + 10, color);
+        g.drawString(font, name + value + "/" + max, x + 4, y + 2, 0xFFFFFF);
     }
 
     static KeyMapping slotKey(int slot) { return SLOTS[slot]; }
@@ -82,15 +98,17 @@ public final class ClientSetup {
             if (Minecraft.getInstance().options.hideGui) return;
             PlayerData d = ClientState.data;
             Font font = Minecraft.getInstance().font;
-            g.drawString(font, "Чакра " + d.chakra + "/" + d.maxChakra() + "  Око " + d.eyeStage, 8, 8, 0x66CCFF);
-            if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 20, 0xFFAA33);
+            g.drawString(font, d.rank().title + "   Око " + d.eyeStage, 8, 6, 0xFFD966);
+            bar(g, font, 8, 17, d.chakra, d.maxChakra(), 0xFF2E86DE, "Чакра ");
+            bar(g, font, 8, 29, d.stamina, d.maxStamina(), 0xFF3FA34D, "Силы ");
+            if (d.spirit > 0) g.drawString(font, "Покров " + d.cloak + "  Контроль " + (int) d.control, 8, 42, 0xFFAA33);
             // столбик у правого края не закрывает обзор и сообщения над панелью предметов
             int top = height / 2 - SLOTS.length * Slots.SIZE / 2;
             for (int i = 0; i < SLOTS.length; i++) {
                 int ability = d.slots[i], x = width - Slots.SIZE - 4, y = top + i * Slots.SIZE;
                 boolean learned = ability > 0 && d.learned(ability);
                 Slots.draw(g, x, y, ability, learned, false);
-                int left = ability >= 1 && ability <= 4 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
+                int left = ability >= 1 && ability < 16 ? (ClientState.cooldown[ability] + 19) / 20 : 0;
                 if (left > 0) {
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);
@@ -109,8 +127,8 @@ public final class ClientSetup {
                     double dx = d.targetX + 0.5 - player.getX(), dz = d.targetZ + 0.5 - player.getZ();
                     line += "  (X " + d.targetX + ", Z " + d.targetZ + ", " + (int) Math.sqrt(dx * dx + dz * dz) + " бл.)";
                 }
-                g.drawString(font, ClientState.title, 8, 36, 0xFFD966);
-                g.drawString(font, line, 8, 48, 0xFFFFFF);
+                g.drawString(font, ClientState.title, 8, 56, 0xFFD966);
+                g.drawString(font, line, 8, 68, 0xFFFFFF);
             }
         });
     }

@@ -133,7 +133,18 @@ public final class UiShots {
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         }
         if (t == 580) shot(mc, "9_look");
-        if (t == 590) mc.stop();
+        if (t == 582) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var d = dev.shinobioath.data.PlayerData.get(p);
+            d.ninjaXp = 1300;
+            d.chakra = 40;
+            d.save(p);
+            dev.shinobioath.ability.ChakraService.concentrate(p, true);
+        });
+        if (t == 620) shot(mc, "10_focus");
+        if (t == 621) mc.setScreen(new dev.shinobioath.client.AbilityScreen());
+        if (t == 650) shot(mc, "11_abilities");
+        if (t == 660) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

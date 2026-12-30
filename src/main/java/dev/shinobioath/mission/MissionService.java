@@ -98,6 +98,7 @@ public final class MissionService {
         d.step = 0;
         d.count = 0;
         d.jp += mission.jp();
+        d.ninjaXp += 50;
         d.save(p);
         StormEye.addXp(p, mission.xp());
     }

@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 public class PlayerData {
     public String clan = "none";
     public String name = "";
+    public int ninjaXp, practice;
+    public int stamina = 100;
     public boolean created;
     public int village, hair, hairColor, style, spec;
     public String element = "fire";
@@ -40,6 +42,9 @@ public class PlayerData {
         if (!t.contains("element")) return d;
         d.clan = t.getString("clan");
         d.name = t.getString("name");
+        d.ninjaXp = t.getInt("ninjaXp");
+        d.practice = t.getInt("practice");
+        d.stamina = t.contains("stamina") ? t.getInt("stamina") : 100;
         d.created = t.getBoolean("created");
         d.village = t.getInt("village");
         d.hair = t.getInt("hair");
@@ -82,6 +87,9 @@ public class PlayerData {
         CompoundTag t = new CompoundTag();
         t.putString("clan", clan);
         t.putString("name", name);
+        t.putInt("ninjaXp", ninjaXp);
+        t.putInt("practice", practice);
+        t.putInt("stamina", stamina);
         t.putBoolean("created", created);
         t.putInt("village", village);
         t.putInt("hair", hair);
@@ -139,14 +147,25 @@ public class PlayerData {
             case 5, 8 -> eyeStage >= 3;
             case 6, 7, 9 -> eyeStage >= 4;
             case 10, 11 -> spirit > 0;
+            case 12 -> true;
+            case 13 -> rank().ordinal() >= Rank.GENIN.ordinal();
+            case 14 -> rank().ordinal() >= Rank.CHUNIN.ordinal();
+            case 15 -> rank().ordinal() >= Rank.JONIN.ordinal();
             default -> false;
         };
     }
 
     public int clanRank() { return (Skill.CLAN_1.owned(skills) ? 1 : 0) + (Skill.CLAN_2.owned(skills) ? 1 : 0); }
 
+    public Rank rank() { return Rank.of(ninjaXp); }
+
+    /** Контроль чакры 0–100: растёт с рангом и практикой, удешевляет техники. */
+    public int chakraControl() { return Math.min(100, rank().ordinal() * 10 + practice / 5); }
+
+    public int maxStamina() { return 100 + rank().ordinal() * 20; }
+
     public int maxChakra() {
-        return 100 + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
+        return 100 + rank().ordinal() * 25 + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
                 + (clan.equals("ember") ? 100 + clanRank() * 25 : 0) + (int) (clanData().chakra * clanScale())
                 + (created && spec == 3 ? 40 : 0);
     }
@@ -158,7 +177,8 @@ public class PlayerData {
     }
 
     public int jutsuCost(int base) {
-        int percent = 100 - (Skill.JUTSU_1.owned(skills) ? 10 : 0) - (Skill.JUTSU_3.owned(skills) ? 15 : 0);
+        int percent = 100 - (Skill.JUTSU_1.owned(skills) ? 10 : 0) - (Skill.JUTSU_3.owned(skills) ? 15 : 0)
+                - chakraControl() / 4;
         return base * percent / 100;
     }
 

@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Анимация тела (у всех, кто видит игрока) и объёмные эффекты из частиц. */
 public final class AbilityEffects {
-    public static final int THRUST = 0, RAISE = 1, SLAM = 2, GUARD = 3;
+    public static final int THRUST = 0, RAISE = 1, SLAM = 2, GUARD = 3, CONCENTRATE = 4, TRANSFORM = 5;
 
     public static void play(ServerPlayer p, int animation, ParticleOptions particle) {
         Net.animate(p, animation);

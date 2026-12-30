@@ -43,6 +43,12 @@ public class OathScreen extends Screen {
                 .bounds(left + 242, top + 164, 66, 20).build());
     }
 
+    private static String next(PlayerData d) {
+        var ranks = dev.shinobioath.data.Rank.values();
+        int i = d.rank().ordinal() + 1;
+        return i < ranks.length ? "/" + ranks[i].xp : "";
+    }
+
     private void add(String text, int x, int y, int w, boolean active, int kind, int value) {
         Button button = Button.builder(Component.literal(text), b -> {
             Net.CHANNEL.sendToServer(new Net.Input(kind, value));
@@ -61,7 +67,7 @@ public class OathScreen extends Screen {
         Clan clan = Clan.byId(d.clan);
         g.drawCenteredString(font, clan == null ? "Откройте свиток судьбы, чтобы получить клан"
                 : (d.created ? d.name + "   " : "") + "Клан: " + clan.title + "   Стихия: " + SkillService.elementName(d.element), width / 2, top + 130, 0xFFAA33);
-        g.drawCenteredString(font, "Семь слотов: настраиваются в «Умения и слоты»", width / 2, top + 144, 0xAAFFDD);
+        g.drawCenteredString(font, "Опыт " + d.ninjaXp + next(d) + "   Контроль " + d.chakraControl() + "   Реген " + d.regen(), width / 2, top + 144, 0xAAFFDD);
         super.render(g, mouseX, mouseY, partialTick);
     }
 

@@ -12,6 +12,8 @@ import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.ability.AbilityService;
+import dev.shinobioath.ability.ChakraService;
+import net.minecraft.world.entity.monster.Enemy;
 import dev.shinobioath.ability.ClanAbility;
 import dev.shinobioath.spirit.VesselService;
 import dev.shinobioath.story.Story;
@@ -122,6 +124,7 @@ public class Events {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         StormEye.forget(e.getEntity().getUUID());
         AbilityService.forget(e.getEntity().getUUID());
+        ChakraService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -137,19 +140,18 @@ public class Events {
 
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 20 != 0 || !p.isAlive()) return;
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || !p.isAlive()) return;
+        if (p.tickCount % 5 == 0) ChakraService.pulse(p);
+        if (p.tickCount % 20 != 0) return;
         StormEye.tick(p);
         VesselService.tick(p);
         SkillService.apply(p);
         MissionService.tick(p);
         VillageService.tick(p);
-        PlayerData d = PlayerData.get(p);
         // медик понемногу лечится
+        PlayerData d = PlayerData.get(p);
         if (d.created && d.spec == 0 && p.tickCount % 100 == 0) p.heal(1.0f);
-        if (d.chakra < d.maxChakra()) {
-            d.chakra = Math.min(d.maxChakra(), d.chakra + d.regen());
-            d.save(p);
-        }
+        ChakraService.second(p);
     }
 
     @SubscribeEvent
@@ -173,6 +175,10 @@ public class Events {
         if (Companion.credit(e.getSource().getEntity()) instanceof ServerPlayer p) {
             VillageService.onKill(p, e.getEntity());
             CompanionService.onKill(p, e.getEntity());
+            if (e.getEntity() instanceof Enemy) ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
+        }
+        if (e.getEntity() instanceof ServerPlayer dead) {
+            ChakraService.forget(dead.getUUID());
         }
     }
 }

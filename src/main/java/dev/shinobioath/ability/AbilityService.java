@@ -31,6 +31,20 @@ public final class AbilityService {
             say(p, "Умение ещё не изучено");
             return;
         }
+        if (ability >= 12) {
+            long time = p.serverLevel().getGameTime();
+            long[] waits = READY.computeIfAbsent(p.getUUID(), id -> new long[16]);
+            long wait = waits[ability] - time;
+            if (wait > 0 && wait <= 20L * 120) {
+                say(p, "Перезарядка: " + (wait + 19) / 20 + " с");
+                return;
+            }
+            if (!BasicTechniques.use(p, ability)) return;
+            waits[ability] = time + BasicTechniques.COOLDOWN[ability - 12] * 20L;
+            practised(p);
+            if (ability != 14) AbilityEffects.play(p, ability == 15 ? AbilityEffects.SLAM : AbilityEffects.THRUST, ParticleTypes.CLOUD);
+            return;
+        }
         if (ability >= 10) {
             VesselService.key(p, ability - 10);
             AbilityEffects.play(p, AbilityEffects.GUARD, ParticleTypes.SOUL_FIRE_FLAME);
@@ -41,7 +55,7 @@ public final class AbilityService {
             return;
         }
         long now = p.serverLevel().getGameTime();
-        long[] ready = READY.computeIfAbsent(p.getUUID(), id -> new long[5]);
+        long[] ready = READY.computeIfAbsent(p.getUUID(), id -> new long[16]);
         long left = ready[ability] - now;
         if (left > 0 && left <= 20L * 120) {
             say(p, "Перезарядка: " + (left + 19) / 20 + " с");
@@ -72,6 +86,7 @@ public final class AbilityService {
             AbilityEffects.play(p, a.animation(), a.particle());
         }
         ready[ability] = now + cooldown * 20L;
+        d.practice++;
         d.save(p);
     }
 
@@ -103,7 +118,13 @@ public final class AbilityService {
         long[] ready = READY.get(p.getUUID());
         if (ready == null) return;
         long now = p.serverLevel().getGameTime();
-        for (int i = 1; i <= 4; i++) out.putInt("cd" + i, (int) Math.max(0, ready[i] - now));
+        for (int i = 1; i < 16; i++) out.putInt("cd" + i, (int) Math.max(0, ready[i] - now));
+    }
+
+    private static void practised(ServerPlayer p) {
+        PlayerData d = PlayerData.get(p);
+        d.practice++;
+        d.save(p);
     }
 
     private static void say(ServerPlayer p, String text) {
