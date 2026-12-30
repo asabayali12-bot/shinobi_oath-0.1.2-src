@@ -190,6 +190,13 @@ public final class UiShots {
             });
             if (part == (technique.ordinal() == 7 ? 17 : 13)) shot(mc, "j" + (10 + step));
             if (part == 8 || part == 24) shot(mc, "k" + (10 + step) + "_" + part);
+            // взгляд вбок после запуска: снаряд и клоны видны не из-за спины
+            boolean side = technique.name().equals("WATER_DRAGON") || technique.name().equals("WIND_BLADES") || technique.name().equals("SHADOW_CLONE");
+            if (side && part == 7) server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 225.0f, 5.0f);
+            });
+            if (side && (part == 10 || part == 11 || part == 30)) shot(mc, "s" + (10 + step) + "_" + part);
         }
         if (t == 700 + show.length * 40 + 10) mc.stop();
     }
