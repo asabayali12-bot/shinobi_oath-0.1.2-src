@@ -35,6 +35,7 @@ public final class ClientSetup {
     private static final KeyMapping MENU = key("menu", 77);
     private static final KeyMapping FOCUS = key("concentrate", 82);
     private static boolean focusing;
+    private static final KeyMapping EYES = key("eyes", 89);
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
@@ -55,6 +56,7 @@ public final class ClientSetup {
         for (KeyMapping k : SLOTS) e.register(k);
         e.register(MENU);
         e.register(FOCUS);
+        e.register(EYES);
     }
 
     private static void tick(TickEvent.ClientTickEvent e) {
@@ -74,6 +76,7 @@ public final class ClientSetup {
             focusing = focus;
             send(7, focus ? 1 : 0);
         }
+        while (EYES.consumeClick()) send(11, 0);
         while (MENU.consumeClick()) {
             if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new OathScreen());
         }
@@ -97,6 +100,20 @@ public final class ClientSetup {
         e.registerAboveAll("hud", (gui, g, partialTick, width, height) -> {
             if (Minecraft.getInstance().options.hideGui) return;
             PlayerData d = ClientState.data;
+            var eye = dev.shinobioath.eye.EyeKind.of(d.dojutsu);
+            if (ClientState.eyesActive && eye != null) {
+                // цветная кайма по краям экрана, пока глаза активны
+                int tint = (eye == dev.shinobioath.eye.EyeKind.ECLIPSE ? eye.pattern : eye.color) & 0xFFFFFF;
+                for (int i = 0; i < 4; i++) {
+                    int a = (44 - i * 10) << 24, w = i * 4;
+                    g.fill(w, w, width - w, w + 4, a | tint);
+                    g.fill(w, height - w - 4, width - w, height - w, a | tint);
+                    g.fill(w, w + 4, w + 4, height - w - 4, a | tint);
+                    g.fill(width - w - 4, w + 4, width - w, height - w - 4, a | tint);
+                }
+                g.blit(new net.minecraft.resources.ResourceLocation("shinobi_oath", "textures/gui/eye/" + eye.id() + "_" + d.eyeStages[d.dojutsu] + ".png"),
+                        124, 6, 0, 0, 24, 24, 24, 24);
+            }
             Font font = Minecraft.getInstance().font;
             g.drawString(font, d.rank().title + "   Око " + d.eyeStage, 8, 6, 0xFFD966);
             bar(g, font, 8, 17, d.chakra, d.maxChakra(), 0xFF2E86DE, "Чакра ");

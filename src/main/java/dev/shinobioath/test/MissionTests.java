@@ -6,6 +6,9 @@ import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
+import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.eye.EyeAbility;
+import dev.shinobioath.eye.EyeKind;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.ability.ChakraService;
@@ -373,6 +376,62 @@ public class MissionTests {
         d.save(p);
         AbilityService.use(p, 0);
         helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < health, "fireball did not hit"));
+    }
+
+    @GameTest(template = "empty", batch = "eyes", timeoutTicks = 200)
+    public static void eyesAwakenGrowAndCast(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var center = p.position();
+        PlayerData d = PlayerData.get(p);
+        d.clan = "uchiha";
+        d.save(p);
+        Doujutsu.improve(p, EyeKind.AMBER.ordinal());
+        helper.assertTrue(PlayerData.get(p).eyeStages[0] == 0, "awakened without rank");
+        ChakraService.addXp(p, 100);
+        Doujutsu.improve(p, EyeKind.AMBER.ordinal());
+        d = PlayerData.get(p);
+        helper.assertTrue(d.eyeStages[0] == 1 && d.dojutsu == 0 && d.learned(EyeAbility.BASE) && !d.learned(EyeAbility.BASE + 1), "awakening");
+        Doujutsu.improve(p, EyeKind.AMBER.ordinal());
+        helper.assertTrue(PlayerData.get(p).eyeStages[0] == 1, "upgraded for free");
+        d.eyeXp[0] = 20;
+        d.jp = 100;
+        d.save(p);
+        Doujutsu.improve(p, EyeKind.AMBER.ordinal());
+        d = PlayerData.get(p);
+        helper.assertTrue(d.eyeStages[0] == 2 && d.jp == 0 && d.eyeXp[0] == 0, "upgrade");
+
+        Doujutsu.forget(p.getUUID());
+        d.chakra = 100;
+        d.save(p);
+        Doujutsu.toggle(p);
+        Doujutsu.second(p);
+        helper.assertTrue(Doujutsu.active(p.getUUID()) && PlayerData.get(p).chakra == 88, "activation " + PlayerData.get(p).chakra);
+        Doujutsu.toggle(p);
+        helper.assertTrue(!Doujutsu.active(p.getUUID()), "not switched off");
+
+        for (EyeAbility ability : EyeAbility.values()) {
+            var husk = EntityType.HUSK.spawn(level, p.blockPosition().east(3), MobSpawnType.EVENT);
+            husk.setBaby(false);
+            husk.setNoAi(true);
+            husk.moveTo(center.x + 3.0, center.y, center.z, 90.0f, 0.0f);
+            p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
+            d = PlayerData.get(p);
+            d.dojutsu = ability.eye.ordinal();
+            d.eyeStages[d.dojutsu] = ability.eye.stages.length;
+            d.ninjaXp = 3000;
+            d.chakra = 500;
+            d.slots[0] = ability.number();
+            d.save(p);
+            Doujutsu.ready(p.getUUID());
+            AbilityService.use(p, 0);
+            helper.assertTrue(PlayerData.get(p).chakra < 500, "eye ability did nothing: " + ability.title);
+            level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(40.0), e -> e != p)
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        Doujutsu.forget(p.getUUID());
+        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

@@ -15,7 +15,9 @@ public final class ClientState {
     public static final java.util.Map<Integer, int[]> animations = new java.util.HashMap<>();
     public static int ticks;
 
-    public record Look(boolean created, String name, int village, int hair, int hairColor) {}
+    public record Look(boolean created, String name, int village, int hair, int hairColor, int eye) {}
+
+    public static boolean eyesActive;
 
     public static final java.util.Map<java.util.UUID, Look> looks = new java.util.HashMap<>();
     /** Выбор на экране создания, пока он открыт. */
@@ -23,7 +25,7 @@ public final class ClientState {
     public static boolean openCreator;
 
     public static void look(java.util.UUID player, CompoundTag t) {
-        looks.put(player, new Look(t.getBoolean("created"), t.getString("name"), t.getInt("village"), t.getInt("hair"), t.getInt("hairColor")));
+        looks.put(player, new Look(t.getBoolean("created"), t.getString("name"), t.getInt("village"), t.getInt("hair"), t.getInt("hairColor"), t.getInt("eye")));
         var level = net.minecraft.client.Minecraft.getInstance().level;
         var entity = level == null ? null : level.getPlayerByUUID(player);
         if (entity != null) entity.refreshDisplayName();
@@ -37,6 +39,7 @@ public final class ClientState {
     public static void accept(CompoundTag tag) {
         for (int i = 1; i < 64; i++) cooldown[i] = tag.getInt("cd" + i);
         data = PlayerData.read(tag);
+        eyesActive = tag.getBoolean("eyesActive");
         if (tag.getBoolean("openCreator")) openCreator = true;
         title = tag.getString("journalTitle");
         goal = tag.getString("journalGoal");

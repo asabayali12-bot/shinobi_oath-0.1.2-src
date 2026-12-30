@@ -32,8 +32,10 @@ public class OathScreen extends Screen {
                 .bounds(left, top + 74, 152, 20).build());
         addRenderableWidget(Button.builder(Component.literal("§dУмения и слоты"), b -> minecraft.setScreen(new AbilityScreen()))
                 .bounds(left + 156, top + 74, 152, 20).build());
-        add("Построить деревню", left, top + 100, 152, true, 3, 21);
-        add("Напарник: вкл/выкл", left + 156, top + 100, 152, true, 3, 22);
+        add("Деревня", left, top + 100, 100, true, 3, 21);
+        add("Напарник", left + 104, top + 100, 100, true, 3, 22);
+        addRenderableWidget(Button.builder(Component.literal("§cГлаза"), b -> minecraft.setScreen(new EyeScreen()))
+                .bounds(left + 208, top + 100, 100, 20).build());
         add("Наставник", left, top + 164, 70, true, 3, 20);
         addRenderableWidget(Button.builder(Component.literal("§bМой шиноби"), b -> minecraft.setScreen(new CreatorScreen()))
                 .bounds(left + 74, top + 164, 90, 20).build());

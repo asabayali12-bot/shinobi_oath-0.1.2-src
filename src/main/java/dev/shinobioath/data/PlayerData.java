@@ -1,6 +1,9 @@
 package dev.shinobioath.data;
 
 import dev.shinobioath.mission.MissionService;
+import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.eye.EyeAbility;
+import dev.shinobioath.eye.EyeKind;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.character.Choices;
@@ -16,6 +19,9 @@ public class PlayerData {
     public String name = "";
     public int ninjaXp, practice;
     public int stamina = 100;
+    /** Выбранный глаз (-1 — нет), ступени и опыт всех глаз. */
+    public int dojutsu = -1;
+    public int[] eyeStages = new int[EyeKind.values().length], eyeXp = new int[EyeKind.values().length];
     /** Применения и улучшения техник библиотеки. */
     public int[] uses = new int[Technique.values().length], upgrades = new int[Technique.values().length];
     public boolean created;
@@ -49,6 +55,9 @@ public class PlayerData {
         d.ninjaXp = t.getInt("ninjaXp");
         copy(t.getIntArray("uses"), d.uses);
         copy(t.getIntArray("upgrades"), d.upgrades);
+        d.dojutsu = t.contains("dojutsu") ? t.getInt("dojutsu") : -1;
+        copy(t.getIntArray("eyeStages"), d.eyeStages);
+        copy(t.getIntArray("eyeXp"), d.eyeXp);
         d.practice = t.getInt("practice");
         d.stamina = t.contains("stamina") ? t.getInt("stamina") : 100;
         d.created = t.getBoolean("created");
@@ -96,6 +105,9 @@ public class PlayerData {
         t.putInt("ninjaXp", ninjaXp);
         t.putIntArray("uses", uses.clone());
         t.putIntArray("upgrades", upgrades.clone());
+        t.putInt("dojutsu", dojutsu);
+        t.putIntArray("eyeStages", eyeStages.clone());
+        t.putIntArray("eyeXp", eyeXp.clone());
         t.putInt("practice", practice);
         t.putInt("stamina", stamina);
         t.putBoolean("created", created);
@@ -147,6 +159,7 @@ public class PlayerData {
         MissionService.journal(this, sent);
         AbilityService.cooldowns(p, sent);
         TechniqueService.cooldowns(p, sent);
+        Doujutsu.cooldowns(p, sent);
         Net.sync(p, sent);
     }
 
@@ -155,6 +168,8 @@ public class PlayerData {
         if (ability >= Technique.BASE && ability < Technique.BASE + Technique.values().length) {
             return rank().ordinal() >= Technique.values()[ability - Technique.BASE].rank.ordinal();
         }
+        EyeAbility eye = EyeAbility.of(ability);
+        if (eye != null) return dojutsu == eye.eye.ordinal() && eyeStages[eye.eye.ordinal()] >= eye.stage;
         return switch (ability) {
             case 1 -> true;
             case 2 -> hasClan;

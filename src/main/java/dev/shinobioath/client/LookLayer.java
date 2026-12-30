@@ -22,11 +22,14 @@ import net.minecraft.resources.ResourceLocation;
 public class LookLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation WHITE = new ResourceLocation("shinobi_oath", "textures/entity/white.png");
     private final ModelPart[] hair = new ModelPart[Choices.HAIR.length];
-    private final ModelPart band, sash;
+    private final ModelPart band, sash, eyes, pupils;
 
     public LookLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
         for (int style = 1; style < hair.length; style++) hair[style] = hairStyle(style);
+        // два светящихся глаза перед лицом (чуть впереди верхнего слоя скина)
+        eyes = part(new float[][]{{-3.1f, -4.3f, -4.62f, 2.2f, 1.4f, 0.1f}, {0.9f, -4.3f, -4.62f, 2.2f, 1.4f, 0.1f}});
+        pupils = part(new float[][]{{-2.3f, -4.0f, -4.68f, 0.6f, 0.8f, 0.05f}, {1.7f, -4.0f, -4.68f, 0.6f, 0.8f, 0.05f}});
         band = part(new float[][]{{-1.35f, 1.0f, -2.35f, 4.7f, 2.0f, 4.7f}});
         sash = part(new float[][]{{-4.35f, 9.6f, -2.35f, 8.7f, 1.7f, 4.7f}, {-3.5f, 11.0f, -2.7f, 1.6f, 4.0f, 0.4f}});
     }
@@ -69,7 +72,16 @@ public class LookLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
             float partialTick, float age, float headYaw, float headPitch) {
         ClientState.Look look = ClientState.preview != null && player == Minecraft.getInstance().player
                 ? ClientState.preview : ClientState.looks.get(player.getUUID());
-        if (look == null || !look.created() || player.isInvisible()) return;
+        if (look == null || player.isInvisible()) return;
+        var eye = dev.shinobioath.eye.EyeKind.of(look.eye());
+        if (eye != null) {
+            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(WHITE));
+            draw(pose, glow, 15728640, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, getParentModel().head, eyes,
+                    eye == dev.shinobioath.eye.EyeKind.ECLIPSE ? eye.pattern : eye.color);
+            draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), 15728640, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                    getParentModel().head, pupils, eye == dev.shinobioath.eye.EyeKind.ECLIPSE ? 0x000000 : eye.pattern);
+        }
+        if (!look.created()) return;
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0f);
         ModelPart style = hair[Choices.index(look.hair(), hair.length)];

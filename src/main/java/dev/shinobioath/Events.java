@@ -7,6 +7,7 @@ import dev.shinobioath.companion.Companion;
 import dev.shinobioath.companion.CompanionService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.eye.Doujutsu;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.skill.SkillService;
 import dev.shinobioath.mission.MissionService;
@@ -127,6 +128,7 @@ public class Events {
         AbilityService.forget(e.getEntity().getUUID());
         ChakraService.forget(e.getEntity().getUUID());
         TechniqueService.forget(e.getEntity().getUUID());
+        Doujutsu.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -159,6 +161,7 @@ public class Events {
         PlayerData d = PlayerData.get(p);
         if (d.created && d.spec == 0 && p.tickCount % 100 == 0) p.heal(1.0f);
         ChakraService.second(p);
+        Doujutsu.second(p);
     }
 
     @SubscribeEvent
@@ -182,11 +185,13 @@ public class Events {
         if (Companion.credit(e.getSource().getEntity()) instanceof ServerPlayer p) {
             VillageService.onKill(p, e.getEntity());
             CompanionService.onKill(p, e.getEntity());
+            Doujutsu.onKill(p);
             if (e.getEntity() instanceof Enemy) ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
         }
         if (e.getEntity() instanceof ServerPlayer dead) {
             ChakraService.forget(dead.getUUID());
             TechniqueService.forget(dead.getUUID());
+            Doujutsu.forget(dead.getUUID());
         }
     }
 }

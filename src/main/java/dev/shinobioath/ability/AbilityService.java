@@ -5,6 +5,8 @@ import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.jutsu.Technique;
 import dev.shinobioath.jutsu.TechniqueService;
 import dev.shinobioath.eye.StormEye;
+import dev.shinobioath.eye.Doujutsu;
+import dev.shinobioath.eye.EyeAbility;
 import dev.shinobioath.skill.Clan;
 import dev.shinobioath.spirit.VesselService;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,6 +33,10 @@ public final class AbilityService {
         }
         if (!d.learned(ability)) {
             say(p, "Умение ещё не изучено");
+            return;
+        }
+        if (EyeAbility.of(ability) != null) {
+            Doujutsu.use(p, EyeAbility.of(ability));
             return;
         }
         if (ability >= Technique.BASE) {

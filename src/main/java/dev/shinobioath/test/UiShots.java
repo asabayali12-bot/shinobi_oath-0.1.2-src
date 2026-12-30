@@ -160,45 +160,53 @@ public final class UiShots {
                 p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
             });
         }
-        String[] show = {"RASENGAN", "CHIDORI", "SHADOW_CLONE", "FIREBALL", "WATER_DRAGON", "WIND_BLADES", "EARTH_WALL", "THUNDER", "SHELL_SUMMON", "ILLUSION_MIST", "PUPPETRY", "COUNTER"};
-        int step = (t - 700) / 40, part = (t - 700) % 40;
-        if (t >= 700 && step < show.length) {
-            var technique = dev.shinobioath.jutsu.Technique.valueOf(show[step]);
-            if (part == 0) server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                var level = p.serverLevel();
-                level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), x -> x != p)
-                        .forEach(net.minecraft.world.entity.Entity::discard);
-                var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
-                husk.moveTo(p.getX(), p.getY(), p.getZ() - (technique.ordinal() == 0 ? 4.0 : 6.0), 0.0f, 0.0f);
-                husk.setNoAi(true);
-                level.addFreshEntity(husk);
-                var d = dev.shinobioath.data.PlayerData.get(p);
-                d.chakra = 500;
-                d.stamina = 500;
-                d.save(p);
-            });
-            if (part == 5) server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                if (technique.name().equals("WATER_DRAGON") || technique.name().equals("WIND_BLADES")) {
-                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 165.0f, -14.0f);
-                } else {
-                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
-                }
-                dev.shinobioath.jutsu.TechniqueService.ready(p.getUUID());
-                dev.shinobioath.jutsu.TechniqueService.use(p, technique.ordinal());
-            });
-            if (part == (technique.ordinal() == 7 ? 17 : 13)) shot(mc, "j" + (10 + step));
-            if (part == 8 || part == 24) shot(mc, "k" + (10 + step) + "_" + part);
-            // взгляд вбок после запуска: снаряд и клоны видны не из-за спины
-            boolean side = technique.name().equals("WATER_DRAGON") || technique.name().equals("WIND_BLADES") || technique.name().equals("SHADOW_CLONE");
-            if (side && part == 7) server.execute(() -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 225.0f, 5.0f);
-            });
-            if (side && (part == 10 || part == 11 || part == 30)) shot(mc, "s" + (10 + step) + "_" + part);
+        if (t == 690) server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var d = dev.shinobioath.data.PlayerData.get(p);
+            d.ninjaXp = 3000;
+            d.clan = "uchiha";
+            d.jp = 1000;
+            p.getInventory().armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
+            d.save(p);
+            dev.shinobioath.eye.Doujutsu.improve(p, 0);
+            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 0.0f);
+        });
+        if (t == 691) {
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         }
-        if (t == 700 + show.length * 40 + 10) mc.stop();
+        if (t == 720) shot(mc, "e1_awaken");
+        if (t == 760) mc.setScreen(new dev.shinobioath.client.EyeScreen());
+        if (t == 790) shot(mc, "e2_screen");
+        String[] show = {"A0", "A3", "A6", "A7", "A12", "A15"};
+        int step = (t - 800) / 40, part = (t - 800) % 40;
+        if (t >= 800 && step < show.length) {
+            var ability = dev.shinobioath.eye.EyeAbility.valueOf(show[step]);
+            if (part == 0) {
+                mc.setScreen(null);
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayers().get(0);
+                    p.removeAllEffects();
+                    p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(32.0), y -> y != p)
+                            .forEach(net.minecraft.world.entity.Entity::discard);
+                    var d = dev.shinobioath.data.PlayerData.get(p);
+                    d.dojutsu = ability.eye.ordinal();
+                    d.eyeStages[d.dojutsu] = ability.eye.stages.length;
+                    d.chakra = 225;
+                    d.save(p);
+                    p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 15.0f);
+                });
+            }
+            if (part == 8) server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                dev.shinobioath.eye.Doujutsu.ready(p.getUUID());
+                dev.shinobioath.eye.Doujutsu.use(p, ability);
+            });
+            if (part == 14) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            if (part == 17) shot(mc, "e3_" + ability.name());
+        }
+        if (t == 800 + show.length * 40 + 10) mc.stop();
     }
 
     private static void shot(Minecraft mc, String name) {

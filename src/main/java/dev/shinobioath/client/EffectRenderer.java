@@ -133,6 +133,87 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
                     pose.popPose();
                 }
             }
+            case JutsuEffect.EYE -> {
+                // большое объёмное око над головой при пробуждении
+                var eye = dev.shinobioath.eye.EyeKind.of((int) size);
+                if (eye != null) {
+                    float grow = Mth.clamp(age / 12.0f, 0.0f, 1.0f);
+                    pose.translate(0, 2.7 + Mth.sin(age * 0.15f) * 0.06, 0);
+                    pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                    pose.scale(grow, grow, grow);
+                    eyeball(v, pose, eye, age, fade);
+                }
+            }
+            case JutsuEffect.BEAM -> {
+                pose.translate(0, 1.55, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                pose.mulPose(Axis.XP.rotationDegrees(e.getXRot()));
+                box(v, pose, -0.08f, -0.08f, 0.5f, 0.08f, 0.08f, size, 0xFFFFFF, fade);
+                box(v, pose, -0.22f, -0.22f, 0.5f, 0.22f, 0.22f, size, 0x40B8FF, 0.4f * fade);
+                for (float z = 1.0f; z < size; z += 2.0f) {
+                    pose.pushPose();
+                    pose.translate(0, 0, z);
+                    pose.mulPose(Axis.XP.rotationDegrees(90));
+                    ring(v, pose, age * 30 + z * 40, 0, 0.34f, 0.04f, 0xBFE8FF, fade);
+                    pose.popPose();
+                }
+            }
+            case JutsuEffect.DOME -> {
+                float radius = size * Math.min(1.0f, age / 6.0f);
+                for (int i = -3; i <= 3; i++) {
+                    float h = i / 4.0f;
+                    pose.pushPose();
+                    pose.translate(0, 1.0 + h * radius, 0);
+                    ring(v, pose, age * (i % 2 == 0 ? 12 : -12), 0, radius * Mth.sqrt(1 - h * h), 0.06f, 0xC8FFF4, 0.7f * fade);
+                    pose.popPose();
+                }
+                for (int i = 0; i < 6; i++) {
+                    pose.pushPose();
+                    pose.translate(0, 1.0, 0);
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 30 + age * 6));
+                    pose.mulPose(Axis.ZP.rotationDegrees(90));
+                    ring(v, pose, 0, 0, radius, 0.04f, 0x8FE8D8, 0.45f * fade);
+                    pose.popPose();
+                }
+            }
+            case JutsuEffect.GIANT -> {
+                // полупрозрачный великан-защитник вокруг владельца
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                float a = 0.22f * fade * Math.min(1.0f, age / 10.0f), swing = Mth.sin(age * 0.08f) * 0.12f;
+                int c = 0xF0A018;
+                box(v, pose, -1.0f, 1.0f, -0.8f, 1.0f, 2.9f, -0.35f, c, a);
+                box(v, pose, -0.55f, 3.0f, -0.75f, 0.55f, 3.9f, -0.15f, c, a);
+                box(v, pose, -0.35f, 3.5f, -0.14f, -0.1f, 3.65f, -0.1f, 0xFFF4C0, 0.9f * fade);
+                box(v, pose, 0.1f, 3.5f, -0.14f, 0.35f, 3.65f, -0.1f, 0xFFF4C0, 0.9f * fade);
+                for (int side = -1; side <= 1; side += 2) {
+                    beam(v, pose, side * 0.5f, 3.8f, -0.45f, side * 0.95f, 4.5f, -0.5f, 0.2f, c, a * 2);
+                    beam(v, pose, side * 1.0f, 2.7f, -0.55f, side * 1.75f, 1.7f, -0.1f + swing * side, 0.5f, c, a);
+                    beam(v, pose, side * 1.75f, 1.7f, -0.1f + swing * side, side * 1.5f, 1.5f, 0.9f + swing * side, 0.42f, c, a);
+                    for (int i = 0; i < 3; i++) beam(v, pose, 0, 1.2f + i * 0.5f, -0.6f, side * 1.15f, 1.4f + i * 0.5f, 0.45f, 0.12f, c, a * 1.6f);
+                }
+            }
+            case JutsuEffect.CORONA -> {
+                pose.translate(0, 2.8, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                orb(v, pose, age, 0.5f, 0x100A14, 0x000000);
+                float r = 0.9f + Math.min(age, 20) * 0.08f;
+                for (int i = 0; i < 16; i++) {
+                    float a = i * Mth.TWO_PI / 16 + age * 0.05f, far = r * (i % 2 == 0 ? 2.6f : 1.8f);
+                    beam(v, pose, Mth.cos(a) * r, Mth.sin(a) * r, 0, Mth.cos(a) * far, Mth.sin(a) * far, 0, 0.16f, 0xFFC83C, 0.85f * fade);
+                }
+                pose.translate(0, -2.6, 0);
+                ring(v, pose, age * 8, 0, age * 0.4f, 0.2f, 0xFFB020, fade);
+            }
+            case JutsuEffect.METEOR -> {
+                float height = Math.max(0.0f, 8.0f - age * 1.2f);
+                pose.translate(0, height, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(age * 20));
+                cube(v, pose, 0.9f, 0x5A6A60, fade);
+                pose.mulPose(Axis.XP.rotationDegrees(45));
+                cube(v, pose, 0.75f, 0x46544C, fade);
+                pose.mulPose(Axis.ZP.rotationDegrees(45));
+                cube(v, pose, 1.05f, 0xC8F070, 0.18f * fade);
+            }
             default -> {
                 // каменные кулаки: обломки вокруг рук
                 pose.mulPose(Axis.YP.rotationDegrees(-facing));
@@ -170,6 +251,60 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
             beam(v, pose, side * 0.25f, 0.35f, 0.0f, side * 0.6f, 0.85f, -0.55f, 0.11f, 0xD8F4FF, 0.95f);
             beam(v, pose, side * 0.28f, 0.05f, 1.0f, side * 0.75f, 0.1f, 0.35f, 0.045f, 0xC8ECFF, 0.9f);
         }
+    }
+
+    /** Глазное яблоко с радужкой и своим узором у каждого ока. */
+    private static void eyeball(VertexConsumer v, PoseStack pose, dev.shinobioath.eye.EyeKind eye, float age, float fade) {
+        int white = eye == dev.shinobioath.eye.EyeKind.ECLIPSE ? 0x2A2030 : 0xEDE8E0;
+        box(v, pose, -0.34f, -0.34f, -0.3f, 0.34f, 0.34f, 0.18f, white, fade);
+        box(v, pose, -0.44f, -0.22f, -0.22f, 0.44f, 0.22f, 0.14f, white, fade);
+        box(v, pose, -0.22f, -0.44f, -0.22f, 0.22f, 0.44f, 0.14f, white, fade);
+        box(v, pose, -0.27f, -0.27f, 0.18f, 0.27f, 0.27f, 0.23f, eye.color, fade);
+        pose.pushPose();
+        pose.translate(0, 0, 0.25);
+        pose.mulPose(Axis.ZP.rotationDegrees(age * 6));
+        float s = 0.2f;
+        switch (eye) {
+            case AMBER -> {
+                for (int i = 0; i < 3; i++) {
+                    pose.pushPose();
+                    pose.mulPose(Axis.ZP.rotationDegrees(i * 120));
+                    beam(v, pose, 0, 0.07f, 0, 0, s + 0.04f, 0, 0.07f, eye.pattern, fade);
+                    beam(v, pose, -0.06f, s, 0, 0.06f, s, 0, 0.04f, eye.pattern, fade);
+                    pose.popPose();
+                }
+            }
+            case CRYSTAL -> {
+                for (int i = 0; i < 6; i++) {
+                    float a = i * Mth.TWO_PI / 6, b = (i + 1) * Mth.TWO_PI / 6;
+                    beam(v, pose, Mth.cos(a) * s, Mth.sin(a) * s, 0, Mth.cos(b) * s, Mth.sin(b) * s, 0, 0.035f, eye.pattern, fade);
+                    beam(v, pose, 0, 0, 0, Mth.cos(a) * s, Mth.sin(a) * s, 0, 0.02f, eye.pattern, fade);
+                }
+            }
+            case SKY -> {
+                for (int i = 0; i < 4; i++) {
+                    float a = i * Mth.HALF_PI;
+                    beam(v, pose, 0, 0, 0, Mth.cos(a) * (s + 0.05f), Mth.sin(a) * (s + 0.05f), 0, 0.06f, eye.pattern, fade);
+                    box(v, pose, Mth.cos(a + 0.785f) * 0.13f - 0.03f, Mth.sin(a + 0.785f) * 0.13f - 0.03f, -0.01f,
+                            Mth.cos(a + 0.785f) * 0.13f + 0.03f, Mth.sin(a + 0.785f) * 0.13f + 0.03f, 0.02f, eye.pattern, fade);
+                }
+            }
+            case GRAVITY -> {
+                for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 3; i++) {
+                    float turn = ring * 1.047f, r = s - ring * 0.08f;
+                    float a = i * Mth.TWO_PI / 3 + turn, b = (i + 1) * Mth.TWO_PI / 3 + turn;
+                    beam(v, pose, Mth.cos(a) * r, Mth.sin(a) * r, 0, Mth.cos(b) * r, Mth.sin(b) * r, 0, 0.035f, eye.pattern, fade);
+                }
+            }
+            case ECLIPSE -> {
+                for (int i = 0; i < 12; i++) {
+                    float a = i * Mth.TWO_PI / 12, far = i % 2 == 0 ? 0.26f : 0.2f;
+                    beam(v, pose, Mth.cos(a) * 0.12f, Mth.sin(a) * 0.12f, 0, Mth.cos(a) * far, Mth.sin(a) * far, 0, 0.035f, eye.pattern, fade);
+                }
+            }
+        }
+        cube(v, pose, 0.055f, eye == dev.shinobioath.eye.EyeKind.SKY ? 0x0A2A50 : 0x000000, fade);
+        pose.popPose();
     }
 
     private static void orb(VertexConsumer v, PoseStack pose, float age, float radius, int shell, int core) {

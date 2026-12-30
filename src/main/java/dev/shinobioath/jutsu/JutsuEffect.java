@@ -25,7 +25,8 @@ import java.util.Set;
 /** Объёмный эффект техники: летящий снаряд, стена или картинка вокруг владельца. Не сохраняется в мире. */
 public class JutsuEffect extends Entity {
     public static final int ORB = 0, SPARKS = 1, FIREBALL = 2, DRAGON = 3, BLADE = 4, WALL = 5, BOLT = 6, RING = 7, MIST = 8,
-            SIGIL = 9, IMPACT = 10, AFTERIMAGE = 11, GUARD_RING = 12, FISTS = 13;
+            SIGIL = 9, IMPACT = 10, AFTERIMAGE = 11, GUARD_RING = 12, FISTS = 13,
+            EYE = 14, BEAM = 15, DOME = 16, GIANT = 17, CORONA = 18, METEOR = 19;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOLLOW = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
