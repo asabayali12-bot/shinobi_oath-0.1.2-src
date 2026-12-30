@@ -20,4 +20,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "Shinobi Oath 0.8.0" --notes "Forge 1.20.1. Положите jar в папку mods."
+          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "Naruto Ultimate Shinobi RPG 0.9.0" --notes "Forge 1.20.1. Нужен GeckoLib 4. Положите оба jar в папку mods."

@@ -4,8 +4,8 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="shinobi_oath"
-version="0.8.0"
-displayName="Клятва шиноби"
+version="0.9.0"
+displayName="Naruto Ultimate Shinobi RPG"
 description="Кланы, техники, Око Бури, духи стихий и сюжет."
 
 [[dependencies.shinobi_oath]]
@@ -19,5 +19,12 @@ side="BOTH"
 modId="minecraft"
 mandatory=true
 versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.shinobi_oath]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.4,)"
 ordering="NONE"
 side="BOTH"

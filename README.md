@@ -1,4 +1,6 @@
-# Shinobi Oath 0.8.0 (Forge 1.20.1)
+# Naruto Ultimate Shinobi RPG 0.9.0
+
+Требуется GeckoLib 4 (Forge 1.20.1). (Forge 1.20.1)
 
 Готовые jar лежат на странице Releases. Миссии: src/main/resources/data/shinobi_oath/missions.
 

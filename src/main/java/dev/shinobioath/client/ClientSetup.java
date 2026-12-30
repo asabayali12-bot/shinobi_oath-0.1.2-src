@@ -104,7 +104,7 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Oath.WARDEN.get(), c -> renderer(c, 1.0f, skin("mire_warden")));
         e.registerEntityRenderer(Oath.MENTOR.get(), c -> renderer(c, 1.0f, skin("mentor")));
-        e.registerEntityRenderer(Oath.COMPANION.get(), c -> renderer(c, 0.95f, skin("companion")));
+        e.registerEntityRenderer(Oath.COMPANION.get(), CompanionRenderer::new);
         e.registerEntityRenderer(Oath.THROWN_SHURIKEN.get(), ThrownItemRenderer::new);
         e.registerEntityRenderer(Oath.SCHOLAR.get(), c -> renderer(c, 0.95f, skin("scholar")));
         e.registerEntityRenderer(Oath.REIGO.get(), c -> renderer(c, 1.1f, skin("reigo")));

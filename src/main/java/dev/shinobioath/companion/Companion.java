@@ -5,10 +5,19 @@ import dev.shinobioath.item.ThrownShuriken;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -24,8 +33,40 @@ import net.minecraft.world.level.Level;
 import java.util.UUID;
 
 /** Напарник-шиноби: следует за хозяином, дерётся, бросает сюрикены и растёт в уровне. */
-public class Companion extends PathfinderMob {
+public class Companion extends PathfinderMob implements GeoEntity {
+    private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Companion.class, EntityDataSerializers.INT);
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.companion.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.companion.walk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.companion.run");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private UUID owner;
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(LEVEL, 1);
+    }
+
+    /** Уровень, видимый клиенту: от него зависит, что надето на модели. */
+    public int visibleLevel() { return entityData.get(LEVEL); }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "move", 5, state -> state.setAndContinue(
+                !state.isMoving() ? IDLE : state.getLimbSwingAmount() > 0.6f ? RUN : WALK)));
+        controllers.add(new AnimationController<>(this, "action", 2, state -> PlayState.STOP)
+                .triggerableAnim("slash", RawAnimation.begin().thenPlay("animation.companion.slash"))
+                .triggerableAnim("throw", RawAnimation.begin().thenPlay("animation.companion.throw")));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        triggerAnim("action", "slash");
+        return super.doHurtTarget(target);
+    }
 
     public Companion(EntityType<? extends Companion> type, Level level) {
         super(type, level);
@@ -53,15 +94,13 @@ public class Companion extends PathfinderMob {
     }
 
     public void applyLevel(int level, boolean heal) {
+        entityData.set(LEVEL, level);
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(30.0 + (level - 1) * 4.0);
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3.0 + (level - 1) * 0.5);
         if (heal) setHealth(getMaxHealth());
         setCustomName(Component.literal("Напарник Рэн · ур. " + level));
         setCustomNameVisible(true);
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level >= 10 ? Oath.CLEAVER.get() : level >= 5 ? Oath.KATANA.get() : Oath.KUNAI.get()));
-        setItemSlot(EquipmentSlot.HEAD, new ItemStack(Oath.HEADBAND.get()));
-        if (level >= 3) setItemSlot(EquipmentSlot.CHEST, new ItemStack(Oath.VEST.get()));
-        if (level >= 7) setItemSlot(EquipmentSlot.FEET, new ItemStack(Oath.SANDALS.get()));
     }
 
     @Override
@@ -116,7 +155,7 @@ public class Companion extends PathfinderMob {
         double dy = target.getY(0.5) - shuriken.getY() + Math.sqrt(dx * dx + dz * dz) * 0.04;
         shuriken.shoot(dx, dy, dz, 1.8f, 1.0f);
         level().addFreshEntity(shuriken);
-        swing(InteractionHand.MAIN_HAND);
+        triggerAnim("action", "throw");
         playSound(SoundEvents.SNOWBALL_THROW, 0.6f, 1.4f);
     }
 

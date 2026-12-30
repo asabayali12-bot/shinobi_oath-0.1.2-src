@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 group = 'dev.shinobioath'
-version = '0.8.0'
+version = '0.9.0'
 base { archivesName = 'shinobi_oath-forge-1.20.1' }
 java { toolchain.languageVersion = JavaLanguageVersion.of(17) }
 minecraft {
@@ -21,10 +21,24 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.enabledGameTestNamespaces', 'shinobi_oath'
         }
-        configureEach { mods { shinobi_oath { source sourceSets.main } } }
+        configureEach {
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods { shinobi_oath { source sourceSets.main } }
+        }
     }
 }
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }
+repositories {
+    maven {
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroupByRegex 'software\\.bernie.*'; includeGroup 'com.eliotlash.mclib' }
+    }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.2.0'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.+')
+    implementation 'com.eliotlash.mclib:mclib:20'
+}
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 jar {
     exclude 'dev/shinobioath/test/**', 'data/shinobi_oath/structures/empty.nbt'
