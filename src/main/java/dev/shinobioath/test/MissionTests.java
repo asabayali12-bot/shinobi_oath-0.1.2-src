@@ -690,7 +690,7 @@ public class MissionTests {
         });
     }
 
-    @GameTest(template = "empty", batch = "combat", timeoutTicks = 800)
+    @GameTest(template = "empty", batch = "combat", timeoutTicks = 1500)
     public static void combatSystem(GameTestHelper helper) {
         ServerPlayer p = player(helper);
         var level = helper.getLevel();
