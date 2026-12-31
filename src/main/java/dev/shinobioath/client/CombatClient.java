@@ -320,11 +320,17 @@ public final class CombatClient {
         if (camera != null && e.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) e.setCanceled(true);
     }
 
+    /** Своё имя над головой в кадре не нужно. */
+    @SubscribeEvent
+    public static void nameTag(net.minecraftforge.client.event.RenderNameTagEvent e) {
+        if (camera != null && e.getEntity() == Minecraft.getInstance().player) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     /** Красная метка над захваченной целью. */
     @SubscribeEvent
     public static void marker(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || lockId < 0 || mc.level == null) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || lockId < 0 || mc.level == null) return;
         Entity target = mc.level.getEntity(lockId);
         if (target == null) return;
         Vec3 at = target.getPosition(e.getPartialTick()).subtract(e.getCamera().getPosition());

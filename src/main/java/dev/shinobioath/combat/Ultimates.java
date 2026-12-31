@@ -45,7 +45,12 @@ public final class Ultimates {
         CombatService.say(p, "§6" + name(element) + "!");
         CombatService.sound(p, SoundEvents.BEACON_POWER_SELECT, 0.6f);
         CombatService.sync(p, 0, 2, Move.ULTIMATE.ticks);
-        JutsuEffect.follow(p, JutsuEffect.CORONA, 26, 1.6f);
+        // кольца стихии собираются снизу вверх, пока копится удар
+        for (int ring = 0; ring < 4; ring++) {
+            int number = ring;
+            CombatService.schedule(p, 1 + ring * 5, () -> JutsuEffect.slash(p, JutsuEffect.SHOCK,
+                    p.position().add(0, 0.15 + number * 0.6, 0), 12, 2.4f - number * 0.4f, color, 0));
+        }
         for (int i = 2; i <= 20; i += 3) {
             int step = i;
             CombatService.schedule(p, i, () -> p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + step * 0.08, p.getZ(),
