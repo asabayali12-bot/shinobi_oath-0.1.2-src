@@ -111,7 +111,7 @@ public class PactScreen extends Screen {
         int left = width / 2 - 80;
         g.fill(left - 6, top() + 14, width / 2 + 204, top() + 190, 0xD0101018);
         g.renderOutline(left - 6, top() + 14, 290, 176, 0xFF000000 | pact.color);
-        g.drawString(font, "Контракты   " + d.jp + " JP", width / 2 - 200, top() + 2, 0x66CCFF);
+        g.drawString(font, "Контракты   " + d.jp + " JP", left, top() + 2, 0x66CCFF);
         g.drawString(font, pact.title, left, top() + 20, pact.color);
         if (!PactService.signed(d, pact)) {
             g.drawString(font, "Угощение: " + pact.foodName, left, top() + 34, 0xCCCCCC);
