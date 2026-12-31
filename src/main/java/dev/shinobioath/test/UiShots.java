@@ -213,17 +213,17 @@ public final class UiShots {
                             .forEach(net.minecraft.world.entity.Entity::discard);
                     for (int tier = 0; tier < 3; tier++) {
                         var c = pact.creature(tier);
-                        var e = dev.shinobioath.Oath.PACT.get().create(p.serverLevel());
-                        e.setup(c, p, 0, 100000);
-                        e.setNoAi(true);
-                        e.setNoGravity(true);
-                        e.setCustomNameVisible(false);
+                        var summoned = dev.shinobioath.Oath.PACT.get().create(p.serverLevel());
+                        summoned.setup(c, p, 0, 100000);
+                        summoned.setNoAi(true);
+                        summoned.setNoGravity(true);
+                        summoned.setCustomNameVisible(false);
                         // слева направо, если смотреть с севера
                         double x0 = tier == 0 ? 3.2 : tier == 1 ? 1.0 : -2.4;
-                        e.moveTo(middle.x + x0, middle.y, middle.z, 150.0f, 0.0f);
-                        e.yBodyRot = 150.0f;
-                        e.yHeadRot = 150.0f;
-                        p.serverLevel().addFreshEntity(e);
+                        summoned.moveTo(middle.x + x0, middle.y, middle.z, 150.0f, 0.0f);
+                        summoned.yBodyRot = 150.0f;
+                        summoned.yHeadRot = 150.0f;
+                        p.serverLevel().addFreshEntity(summoned);
                     }
                 });
             }
