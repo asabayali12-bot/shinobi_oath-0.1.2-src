@@ -260,6 +260,7 @@ public final class UiShots {
             }
             dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(30, dev.shinobioath.client.CombatClient.lockId));
         }
+        if (t == s + 36) shot(mc, "c0_lock");
         if (t == s + 40 || t == s + 49 || t == s + 58) dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(31, 0));
         if (t == s + 63) shot(mc, "c1_fight");
         if (t == s + 90) onServer(server, p -> {

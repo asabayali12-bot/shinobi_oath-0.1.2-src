@@ -220,8 +220,9 @@ public final class CombatService {
 
     public static float baseDamage(ServerPlayer p) {
         PlayerData d = PlayerData.get(p);
-        double value = p.getAttributeValue(Attributes.ATTACK_DAMAGE) + 2.0;
-        return (float) (value * (1.0 + 0.1 * d.rank().ordinal()));
+        // серии бьют часто, поэтому оружие входит в урон не целиком
+        double value = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.6 + 2.0;
+        return (float) (value * (1.0 + 0.08 * d.rank().ordinal()));
     }
 
     private static boolean damage(ServerPlayer p, LivingEntity target, float amount) {
