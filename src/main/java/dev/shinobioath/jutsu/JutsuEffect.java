@@ -26,10 +26,12 @@ import java.util.Set;
 public class JutsuEffect extends Entity {
     public static final int ORB = 0, SPARKS = 1, FIREBALL = 2, DRAGON = 3, BLADE = 4, WALL = 5, BOLT = 6, RING = 7, MIST = 8,
             SIGIL = 9, IMPACT = 10, AFTERIMAGE = 11, GUARD_RING = 12, FISTS = 13,
-            EYE = 14, BEAM = 15, DOME = 16, GIANT = 17, CORONA = 18, METEOR = 19;
+            EYE = 14, BEAM = 15, DOME = 16, GIANT = 17, CORONA = 18, METEOR = 19,
+            SLASH = 20, SHOCK = 21;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOLLOW = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Vector3f> VELOCITY = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.VECTOR3);
 
@@ -79,6 +81,18 @@ public class JutsuEffect extends Entity {
         return e;
     }
 
+    /** Дуга удара или расходящееся кольцо своего цвета; tilt — наклон дуги в градусах. */
+    public static JutsuEffect slash(ServerPlayer p, int kind, Vec3 at, int life, float size, int color, float tilt) {
+        JutsuEffect e = create(p, kind, life, size);
+        e.entityData.set(COLOR, color);
+        e.setXRot(tilt);
+        e.setPos(at);
+        p.level().addFreshEntity(e);
+        return e;
+    }
+
+    public int color() { return entityData.get(COLOR); }
+
     /** Свои: сам игрок, другие игроки и призванные союзники. */
     public static boolean friendly(ServerPlayer p, Entity e) {
         return e == p || e instanceof Player || e instanceof Ally || e instanceof TamableAnimal t && t.isTame();
@@ -98,6 +112,7 @@ public class JutsuEffect extends Entity {
         entityData.define(FOLLOW, -1);
         entityData.define(LIFE, 10);
         entityData.define(SIZE, 1.0f);
+        entityData.define(COLOR, 0xFFFFFF);
         entityData.define(VELOCITY, new Vector3f());
     }
 

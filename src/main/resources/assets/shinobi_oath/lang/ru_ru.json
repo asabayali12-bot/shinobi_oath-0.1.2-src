@@ -33,5 +33,13 @@
  "item.shinobi_oath.sealing_scroll": "Свиток печати",
  "entity.shinobi_oath.tailed_beast": "Хвостатый зверь",
  "entity.shinobi_oath.pact_creature": "Призывное существо",
- "entity.shinobi_oath.pact_champion": "Вожак"
+ "entity.shinobi_oath.pact_champion": "Вожак",
+ "key.shinobi_oath.stance": "Боевая стойка",
+ "key.shinobi_oath.guard": "Блок (держать)",
+ "entity.shinobi_oath.prop": "Декорация",
+ "item.shinobi_oath.training_dummy": "Тренировочный манекен",
+ "item.shinobi_oath.clay_jar": "Глиняный кувшин",
+ "item.shinobi_oath.wooden_crate": "Ящик с припасами",
+ "item.shinobi_oath.paper_lantern": "Бумажный фонарь",
+ "item.shinobi_oath.stone_lantern": "Каменный фонарь"
 }

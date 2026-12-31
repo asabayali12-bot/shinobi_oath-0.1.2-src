@@ -1,5 +1,6 @@
 package dev.shinobioath.ability;
 
+import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.jutsu.Jutsu;
 import dev.shinobioath.jutsu.Technique;
@@ -46,6 +47,8 @@ public final class AbilityService {
             say(p, "Умение ещё не изучено");
             return;
         }
+        // техника обрывает восстановление после удара
+        CombatService.cancelInto(p);
         if (Creature.of(ability) != null) {
             PactService.key(p, Creature.of(ability));
             return;

@@ -180,58 +180,131 @@ public final class UiShots {
                 d.save(p);
             });
         }
-        var pacts = dev.shinobioath.pact.Pact.values();
-        if (t == 695) server.execute(() -> {
-            var p = server.getPlayerList().getPlayers().get(0);
-            var d = dev.shinobioath.data.PlayerData.get(p);
-            d.pacts = 1;
-            d.pactBond[0] = 45;
-            d.pactStage[0] = 2;
-            d.save(p);
-        });
-        if (t == 700) mc.setScreen(new dev.shinobioath.client.PactScreen());
-        if (t == 730) shot(mc, "p0_screen");
-        int step = (t - 740) / 60, part = (t - 740) % 60;
-        if (t >= 740 && step < pacts.length) {
-            var pact = pacts[step];
-            if (part == 0) {
-                mc.setScreen(null);
-                mc.options.hideGui = true;
-                if (focus == null) {
-                    focus = mc.player.position();
-                    server.execute(() -> {
-                        var p = server.getPlayerList().getPlayers().get(0);
-                        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ() + 12.0, 180.0f, 0.0f);
-                        p.setInvisible(true);
-                        p.getInventory().clearContent();
-                    });
-                }
-                var middle = focus;
-                server.execute(() -> {
-                    var p = server.getPlayerList().getPlayers().get(0);
-                    p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(48.0), y -> y != p)
-                            .forEach(net.minecraft.world.entity.Entity::discard);
-                    for (int tier = 0; tier < 3; tier++) {
-                        var c = pact.creature(tier);
-                        var summoned = dev.shinobioath.Oath.PACT.get().create(p.serverLevel());
-                        summoned.setup(c, p, 0, 100000);
-                        summoned.setNoAi(true);
-                        summoned.setNoGravity(true);
-                        summoned.setCustomNameVisible(false);
-                        // слева направо, если смотреть с севера
-                        double x0 = tier == 0 ? 3.2 : tier == 1 ? 1.0 : -2.4;
-                        summoned.moveTo(middle.x + x0, middle.y, middle.z, 150.0f, 0.0f);
-                        summoned.yBodyRot = 150.0f;
-                        summoned.yHeadRot = 150.0f;
-                        p.serverLevel().addFreshEntity(summoned);
-                    }
-                });
-            }
-            if (part == 40) camera(mc, 0.0f, 7.5, 1.6);
-            if (part == 52) shot(mc, "p_" + step + "_" + pact.id());
-            if (part == 56) mc.setCameraEntity(mc.player);
+        combat(mc, server);
+    }
+
+    private static final dev.shinobioath.combat.Move[] POSES = {dev.shinobioath.combat.Move.LIGHT1, dev.shinobioath.combat.Move.LIGHT3,
+            dev.shinobioath.combat.Move.LIGHT4, dev.shinobioath.combat.Move.HEAVY, dev.shinobioath.combat.Move.SMASH,
+            dev.shinobioath.combat.Move.LAUNCHER, dev.shinobioath.combat.Move.SWEEP, dev.shinobioath.combat.Move.AIR2,
+            dev.shinobioath.combat.Move.BLOCK, dev.shinobioath.combat.Move.DASH};
+
+    private static void onServer(net.minecraft.client.server.IntegratedServer server, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
+        server.execute(() -> action.accept(server.getPlayerList().getPlayers().get(0)));
+    }
+
+    private static net.minecraft.world.entity.Mob spawn(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type,
+            double dx, double dz, float yaw) {
+        var mob = type.create(p.serverLevel());
+        mob.moveTo(focus.x + dx, focus.y, focus.z + dz, yaw, 0);
+        mob.setNoAi(true);
+        mob.yBodyRot = yaw;
+        mob.yHeadRot = yaw;
+        p.serverLevel().addFreshEntity(mob);
+        return mob;
+    }
+
+    private static void clear(net.minecraft.server.level.ServerPlayer p) {
+        p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(48.0), y -> y != p)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static void home(net.minecraft.server.level.ServerPlayer p) {
+        p.teleportTo(p.serverLevel(), focus.x, focus.y, focus.z, 180.0f, 8.0f);
+        p.setHealth(p.getMaxHealth());
+    }
+
+    private static void combat(Minecraft mc, net.minecraft.client.server.IntegratedServer server) {
+        if (t == 695) {
+            mc.setScreen(null);
+            focus = mc.player.position();
+            onServer(server, p -> {
+                clear(p);
+                p.getInventory().clearContent();
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.element = "fire";
+                d.stamina = d.maxStamina();
+                d.save(p);
+                home(p);
+            });
         }
-        if (t == 740 + pacts.length * 60 + 10) mc.stop();
+        // позы приёмов: кадр середины удара держится, пока делается снимок
+        int step = (t - 720) / 8, part = (t - 720) % 8;
+        if (t >= 720 && step < POSES.length) {
+            var move = POSES[step];
+            if (t == 720) {
+                mc.options.hideGui = true;
+                camera(mc, 55.0f, 3.3, 1.1);
+            }
+            int at = move == dev.shinobioath.combat.Move.BLOCK ? 0 : Math.round(move.ticks * 0.5f) - 1;
+            dev.shinobioath.client.ClientState.combat.put(mc.player.getId(), new int[]{move.ordinal(), dev.shinobioath.client.ClientState.ticks - at});
+            if (part == 6) shot(mc, "m_" + step + "_" + move.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        int s = 720 + POSES.length * 8 + 4;
+        if (t == s) {
+            dev.shinobioath.client.ClientState.combat.clear();
+            mc.setCameraEntity(mc.player);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            onServer(server, p -> {
+                home(p);
+                p.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.KATANA.get()));
+                p.getInventory().selected = 0;
+                spawn(p, net.minecraft.world.entity.EntityType.HUSK, 0.0, -2.6, 0.0f);
+            });
+            mc.player.getInventory().selected = 0;
+            dev.shinobioath.client.CombatClient.toggle(mc);
+        }
+        if (t == s + 20) {
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof net.minecraft.world.entity.monster.Husk) dev.shinobioath.client.CombatClient.lockId = e.getId();
+            }
+            dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(30, dev.shinobioath.client.CombatClient.lockId));
+        }
+        if (t == s + 40 || t == s + 49 || t == s + 58) dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(31, 0));
+        if (t == s + 63) shot(mc, "c1_fight");
+        if (t == s + 90) onServer(server, p -> {
+            clear(p);
+            home(p);
+            for (int i = -1; i <= 1; i++) spawn(p, net.minecraft.world.entity.EntityType.HUSK, i * 3.0, -4.0, 0.0f);
+            dev.shinobioath.combat.CombatService.state(p).gauge = 100;
+            dev.shinobioath.combat.CombatService.sync(p, 0, 0, 0);
+        });
+        if (t == s + 105) shot(mc, "c2_ready");
+        if (t == s + 106) dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(35, 0));
+        if (t == s + 120) shot(mc, "c3_ultimate_charge");
+        if (t == s + 134) shot(mc, "c4_ultimate_burst");
+        if (t == s + 170) onServer(server, p -> {
+            clear(p);
+            home(p);
+            spawn(p, net.minecraft.world.entity.EntityType.HUSK, 0.0, -2.4, 0.0f).setHealth(3.0f);
+        });
+        if (t == s + 195) dev.shinobioath.net.Net.CHANNEL.sendToServer(new dev.shinobioath.net.Net.Input(32, 0));
+        if (t == s + 209) shot(mc, "c5_finisher");
+        if (t == s + 240) {
+            dev.shinobioath.client.CombatClient.toggle(mc);
+            mc.options.hideGui = true;
+            onServer(server, p -> {
+                clear(p);
+                home(p);
+                p.teleportTo(p.serverLevel(), focus.x, focus.y, focus.z + 9.0, 180.0f, 0.0f);
+                p.setInvisible(true);
+                var kinds = dev.shinobioath.combat.PropEntity.Kind.values();
+                for (int i = 0; i < kinds.length; i++) {
+                    var prop = (dev.shinobioath.combat.PropEntity) spawn(p, dev.shinobioath.Oath.PROP.get(), 3.6 - i * 1.8, 0.0, 0.0f);
+                    prop.setKind(kinds[i]);
+                    prop.yBodyRot = 0.0f;
+                }
+            });
+        }
+        if (t == s + 270) camera(mc, 0.0f, 6.0, 1.0);
+        if (t == s + 285) shot(mc, "c6_props");
+        if (t == s + 290) {
+            mc.setCameraEntity(mc.player);
+            mc.options.hideGui = false;
+            mc.setScreen(new dev.shinobioath.client.CombatScreen());
+        }
+        if (t == s + 315) shot(mc, "c7_help");
+        if (t == s + 325) mc.stop();
     }
 
     /** Точка, вокруг которой ставить камеру; null — сам игрок. */

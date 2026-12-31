@@ -1,6 +1,7 @@
 package dev.shinobioath.village;
 
 import dev.shinobioath.Oath;
+import dev.shinobioath.combat.PropEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +81,24 @@ public final class VillageBuilder {
         }
         tree(13, -13);
         tree(-6, 14);
+        for (int[] s : new int[][]{{-7, -2}, {-8, -2}, {15, 2}}) prop(PropEntity.Kind.JAR, s[0], s[1], 0);
+        for (int[] s : new int[][]{{-15, -2}, {15, 3}}) prop(PropEntity.Kind.CRATE, s[0], s[1], 0);
+        for (int[] s : new int[][]{{-2, -5}, {2, -5}}) prop(PropEntity.Kind.PAPER_LANTERN, s[0], s[1], 0);
+        for (int[] s : new int[][]{{-6, 6}, {-6, 12}}) prop(PropEntity.Kind.STONE_LANTERN, s[0], s[1], 0);
         people();
+    }
+
+    private void prop(PropEntity.Kind kind, int x, int z, float yaw) {
+        // при перестройке деревни старая декорация не должна задваиваться
+        BlockPos at = center.offset(x, 1, z);
+        level.getEntitiesOfClass(PropEntity.class, new net.minecraft.world.phys.AABB(at)).forEach(net.minecraft.world.entity.Entity::discard);
+        PropEntity prop = Oath.PROP.get().create(level);
+        if (prop == null) return;
+        prop.setKind(kind);
+        prop.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        prop.yBodyRot = yaw;
+        prop.yHeadRot = yaw;
+        level.addFreshEntity(prop);
     }
 
     private void walls() {
@@ -144,6 +162,7 @@ public final class VillageBuilder {
         }
         set(7, 1, 8, Blocks.TARGET);
         set(13, 1, 8, Blocks.TARGET);
+        for (int x : new int[]{8, 10, 12}) prop(PropEntity.Kind.DUMMY, x, 11, 180);
     }
 
     private void spring() {

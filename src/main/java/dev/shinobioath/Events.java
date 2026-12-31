@@ -1,6 +1,10 @@
 package dev.shinobioath;
 
 import dev.shinobioath.command.OathCommand;
+import dev.shinobioath.combat.BossPhases;
+import dev.shinobioath.combat.CombatService;
+import dev.shinobioath.combat.PropEntity;
+import dev.shinobioath.combat.TeamCombos;
 import dev.shinobioath.net.Net;
 import net.minecraft.network.chat.Component;
 import dev.shinobioath.companion.Companion;
@@ -90,6 +94,7 @@ public class Events {
     @SubscribeEvent
     public static void expire(LivingEvent.LivingTickEvent e) {
         LivingEntity entity = e.getEntity();
+        if (!entity.level().isClientSide) BossPhases.tick(entity);
         var data = entity.getPersistentData();
         if (!entity.level().isClientSide && data.contains(ClanAbility.EXPIRES) && entity.level().getGameTime() >= data.getLong(ClanAbility.EXPIRES)) {
             entity.discard();
@@ -107,6 +112,8 @@ public class Events {
 
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
+        if (e.getSource().getEntity() instanceof ServerPlayer p && p != e.getEntity()) e.setAmount(e.getAmount() * CombatService.cancelBonus(p));
+        if (e.getEntity() instanceof ServerPlayer p) e.setAmount(CombatService.guard(p, e.getSource(), e.getAmount()));
         Entity direct = e.getSource().getDirectEntity();
         if (direct != null && direct.getPersistentData().contains(Jutsu.POWER)) {
             e.setAmount(e.getAmount() * direct.getPersistentData().getFloat(Jutsu.POWER));
@@ -135,6 +142,7 @@ public class Events {
         TransformService.forget(e.getEntity().getUUID());
         BeastService.forget(e.getEntity().getUUID());
         PactService.forget(e.getEntity().getUUID());
+        CombatService.forget(e.getEntity().getUUID());
     }
 
     private static void sync(Player player) {
@@ -150,7 +158,10 @@ public class Events {
 
     @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent e) {
-        if (e.phase == TickEvent.Phase.END) TechniqueService.tick(e.getServer().overworld().getGameTime());
+        if (e.phase != TickEvent.Phase.END) return;
+        long time = e.getServer().overworld().getGameTime();
+        TechniqueService.tick(time);
+        CombatService.tick(time);
     }
 
     @SubscribeEvent
@@ -174,7 +185,7 @@ public class Events {
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && (TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()) || TransformService.absorb(p, e.getSource()))) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (CombatService.intercept(p, e.getSource()) || TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()) || TransformService.absorb(p, e.getSource()))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -183,13 +194,17 @@ public class Events {
         if (e.getEntity() instanceof ServerPlayer p
                 && e.getSource().getEntity() instanceof LivingEntity attacker && attacker != p) {
             StormEye.recordDanger(p, e.getAmount());
+            CombatService.hurt(p, e.getAmount());
         }
+        TeamCombos.onDamage(e.getEntity(), e.getSource().getEntity());
         // обычный удар игрока в форме
         if (e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getEntity() != p) TransformService.melee(p, e.getEntity(), e.getAmount());
     }
 
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
+        // разбитая декорация не считается победой
+        if (e.getEntity() instanceof PropEntity) return;
         Story.onDeath(e.getEntity(), e.getSource());
         MissionService.onDeath(e.getEntity(), e.getSource());
         if (Companion.credit(e.getSource().getEntity()) instanceof ServerPlayer p) {
@@ -207,6 +222,7 @@ public class Events {
             TransformService.forget(dead.getUUID());
             BeastService.forget(dead.getUUID());
             PactService.forget(dead.getUUID());
+            CombatService.forget(dead.getUUID());
         }
     }
 }

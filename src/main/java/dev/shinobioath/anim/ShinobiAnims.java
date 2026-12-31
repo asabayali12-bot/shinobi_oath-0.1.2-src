@@ -16,7 +16,7 @@ public final class ShinobiAnims {
     public static final float HEAVY_HIT = 20.0f;
     private static final RawAnimation IDLE = loop("idle"), COMBAT = loop("combat"), WALK = loop("walk"),
             RUN = loop("run"), SPRINT = loop("sprint"), JUMP = loop("jump"), FALL = loop("fall");
-    private static final String[] ACTIONS = {"slash", "throw", "block", "dodge", "cast", "transform", "victory"};
+    private static final String[] ACTIONS = {"slash", "throw", "block", "dodge", "cast", "transform", "victory", "hit"};
 
     private static RawAnimation loop(String name) { return RawAnimation.begin().thenLoop("animation.shinobi." + name); }
 

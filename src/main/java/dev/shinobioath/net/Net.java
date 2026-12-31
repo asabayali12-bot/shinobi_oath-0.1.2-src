@@ -1,6 +1,7 @@
 package dev.shinobioath.net;
 
 import dev.shinobioath.client.ClientState;
+import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.data.PlayerData;
 import java.util.UUID;
@@ -27,12 +28,14 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "16";
+    private static final String V = "17";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
     /** Номера анимаций от этого значения — позы техник библиотеки. */
     public static final int JUTSU_ANIMATION = 16;
+    /** Приёмы ближнего боя и сигнал «закончить позу». */
+    public static final int COMBAT_ANIMATION = 200, COMBAT_STOP = 199;
 
     public static void init() {
         CHANNEL.messageBuilder(Sync.class, 0, NetworkDirection.PLAY_TO_CLIENT)
@@ -50,6 +53,9 @@ public final class Net {
                     ServerPlayer p = ctx.get().getSender();
                     if (p != null && p.isAlive() && !p.isSpectator() && msg.tag() != null) CharacterService.create(p, msg.tag());
                 }).add();
+        CHANNEL.messageBuilder(Combat.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Combat::encode).decoder(Combat::decode)
+                .consumerMainThread((msg, ctx) -> ClientState.combat(msg.tag())).add();
         CHANNEL.messageBuilder(Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Input::encode).decoder(Input::decode)
                 .consumerMainThread((msg, ctx) -> {
@@ -69,6 +75,7 @@ public final class Net {
                         else if (msg.value() == 2) BeastService.release(p);
                         else BeastService.shape(p);
                     }
+                    else if (msg.kind() >= CombatService.LOCK && msg.kind() <= CombatService.ULTIMATE) CombatService.input(p, msg.kind(), msg.value());
                     else if (msg.kind() == 19) PactService.sign(p, msg.value());
                     else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
                     else if (msg.kind() == 21) PactService.upgrade(p, msg.value());
@@ -139,6 +146,15 @@ public final class Net {
             b.writeVarInt(animation);
         }
         static Anim decode(FriendlyByteBuf b) { return new Anim(b.readVarInt(), b.readVarInt()); }
+    }
+
+    public static void combat(ServerPlayer p, CompoundTag tag) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Combat(tag));
+    }
+
+    public record Combat(CompoundTag tag) {
+        void encode(FriendlyByteBuf b) { b.writeNbt(tag); }
+        static Combat decode(FriendlyByteBuf b) { return new Combat(b.readNbt()); }
     }
 
     public static void sync(ServerPlayer p, CompoundTag tag) {

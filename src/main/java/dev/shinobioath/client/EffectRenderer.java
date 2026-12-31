@@ -32,6 +32,39 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
         float facing = Mth.lerp(partialTick, e.yRotO, e.getYRot());
         pose.pushPose();
         switch (e.kind()) {
+            case JutsuEffect.SLASH -> {
+                // полумесяц перед игроком: проносится за первые тики и тает
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                pose.mulPose(Axis.ZP.rotationDegrees(e.getXRot()));
+                float sweep = Math.min(1.0f, age / 3.0f);
+                float alpha = Mth.clamp((e.life() - age) / e.life(), 0.0f, 1.0f);
+                for (int i = 0; i <= 22; i++) {
+                    float part = i / 22.0f;
+                    if (part > sweep) break;
+                    float a = -75.0f + 150.0f * part, thick = 0.02f + 0.1f * Mth.sin(part * Mth.PI);
+                    pose.pushPose();
+                    pose.mulPose(Axis.YP.rotationDegrees(a));
+                    pose.translate(0, 0, 1.15f * size);
+                    box(v, pose, -0.09f * size, -0.018f, -thick * size, 0.09f * size, 0.018f, thick * size, e.color(), 0.9f * alpha);
+                    box(v, pose, -0.09f * size, -0.008f, thick * size, 0.09f * size, 0.008f, (thick + 0.06f) * size, 0xFFFFFF, alpha);
+                    pose.popPose();
+                }
+            }
+            case JutsuEffect.SHOCK -> {
+                float grow = 0.3f + 0.7f * Math.min(1.0f, age / Math.max(1.0f, e.life() * 0.7f));
+                float alpha = Mth.clamp((e.life() - age) / (e.life() * 0.5f), 0.0f, 1.0f);
+                float radius = size * grow;
+                int parts = Math.max(24, (int) (radius * 14));
+                for (int i = 0; i < parts; i++) {
+                    pose.pushPose();
+                    pose.mulPose(Axis.YP.rotationDegrees(i * 360.0f / parts + age * 6));
+                    pose.translate(0, 0, radius);
+                    float half = (float) Math.PI * radius / parts * 0.9f;
+                    box(v, pose, -half, -0.02f, -0.14f, half, 0.02f, 0.05f, e.color(), 0.85f * alpha);
+                    box(v, pose, -half, -0.01f, 0.05f, half, 0.01f, 0.1f, 0xFFFFFF, 0.7f * alpha);
+                    pose.popPose();
+                }
+            }
             case JutsuEffect.ORB -> {
                 // сфера в правой руке
                 pose.mulPose(Axis.YP.rotationDegrees(-facing));

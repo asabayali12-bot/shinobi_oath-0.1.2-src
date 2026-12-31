@@ -91,6 +91,14 @@ public class Oath {
             () -> EntityType.Builder.<dev.shinobioath.pact.PactChampion>of(dev.shinobioath.pact.PactChampion::new, MobCategory.MONSTER)
                     .sized(2.0f, 2.4f).clientTrackingRange(10).build("pact_champion"));
 
+    public static final RegistryObject<EntityType<dev.shinobioath.combat.PropEntity>> PROP = ENTITIES.register("prop",
+            () -> EntityType.Builder.<dev.shinobioath.combat.PropEntity>of(dev.shinobioath.combat.PropEntity::new, MobCategory.MISC)
+                    .sized(0.8f, 1.9f).clientTrackingRange(8).build("prop"));
+    private static final java.util.List<RegistryObject<Item>> PROPS = java.util.Arrays.stream(dev.shinobioath.combat.PropEntity.Kind.values())
+            .map(kind -> ITEMS.register(kind.id, () -> (Item) new dev.shinobioath.combat.PropItem(kind, new Item.Properties()))).toList();
+
+    public static Item prop(dev.shinobioath.combat.PropEntity.Kind kind) { return PROPS.get(kind.ordinal()).get(); }
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -105,6 +113,7 @@ public class Oath {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(FATE_SCROLL);
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
             for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, SEALING_SCROLL, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
+            for (var item : PROPS) e.accept(item);
         }
     }
 
@@ -120,6 +129,7 @@ public class Oath {
         e.put(SPIRIT.get(), SpiritEntity.attributes().build());
         e.put(PACT.get(), dev.shinobioath.pact.PactEntity.attributes().build());
         e.put(PACT_CHAMPION.get(), dev.shinobioath.pact.PactChampion.attributes().build());
+        e.put(PROP.get(), dev.shinobioath.combat.PropEntity.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

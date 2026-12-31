@@ -15,6 +15,27 @@ public final class ClientState {
     public static final java.util.Map<Integer, int[]> animations = new java.util.HashMap<>();
     public static int ticks;
 
+    /** id игрока -> {приём, тик начала}. */
+    public static final java.util.Map<Integer, int[]> combat = new java.util.HashMap<>();
+    /** Шкала ультимейта, серия попаданий и окно контратаки своего игрока. */
+    public static int gauge, hits, counter, cine, cineTicks;
+    public static boolean blocking;
+    public static float shake;
+    /** Только что начатые приёмы: камера забирает свой. */
+    public static final java.util.Map<Integer, Integer> fresh = new java.util.HashMap<>();
+
+    public static void combat(CompoundTag t) {
+        gauge = t.getInt("gauge");
+        hits = t.getInt("hits");
+        counter = t.getInt("counter");
+        blocking = t.getBoolean("block");
+        shake = Math.max(shake, t.getFloat("shake"));
+        if (t.getInt("cine") > 0) {
+            cine = t.getInt("cine");
+            cineTicks = t.getInt("cineTicks");
+        }
+    }
+
     public record Look(boolean created, String name, int village, int hair, int hairColor, int eye, int form, int gate, int vessel, boolean shape) {}
 
     public static boolean cloaked;
@@ -40,6 +61,19 @@ public final class ClientState {
     }
 
     public static void animate(int entity, int animation) {
+        if (animation == dev.shinobioath.net.Net.COMBAT_STOP) {
+            combat.remove(entity);
+            return;
+        }
+        int move = animation - dev.shinobioath.net.Net.COMBAT_ANIMATION;
+        if (move >= 0 && move < dev.shinobioath.combat.Move.values().length) {
+            animations.remove(entity);
+            combat.put(entity, new int[]{move, ticks});
+            fresh.put(entity, move);
+            return;
+        }
+        // техника обрывает позу удара
+        combat.remove(entity);
         if (animation >= 0 && animation < 6 || animation >= dev.shinobioath.net.Net.JUTSU_ANIMATION
                 && animation < dev.shinobioath.net.Net.JUTSU_ANIMATION + dev.shinobioath.jutsu.Technique.values().length) animations.put(entity, new int[]{animation, ticks});
     }

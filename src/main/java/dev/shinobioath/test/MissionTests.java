@@ -3,6 +3,9 @@ package dev.shinobioath.test;
 import com.mojang.authlib.GameProfile;
 import dev.shinobioath.Oath;
 import dev.shinobioath.data.PlayerData;
+import dev.shinobioath.combat.BossPhases;
+import dev.shinobioath.combat.CombatService;
+import dev.shinobioath.combat.PropEntity;
 import dev.shinobioath.mission.MissionService;
 import dev.shinobioath.mission.Missions;
 import dev.shinobioath.jutsu.Jutsu;
@@ -685,6 +688,214 @@ public class MissionTests {
                     .forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", batch = "combat", timeoutTicks = 800)
+    public static void combatSystem(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var home = p.position();
+        Runnable stand = () -> {
+            p.teleportTo(level, home.x, home.y, home.z, -90.0f, 0.0f);
+            p.setOnGround(true);
+        };
+        var foe = new Mob[1];
+        java.util.function.Supplier<Mob> husk = () -> {
+            if (foe[0] != null) foe[0].discard();
+            Mob mob = EntityType.HUSK.create(level);
+            mob.moveTo(home.x + 2.0, home.y, home.z, 90.0f, 0.0f);
+            mob.setNoAi(true);
+            level.addFreshEntity(mob);
+            foe[0] = mob;
+            return mob;
+        };
+        var state = CombatService.state(p);
+        var seq = helper.startSequence().thenIdle(70).thenExecute(() -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            stand.run();
+            husk.get();
+            CombatService.input(p, CombatService.LIGHT, 0);
+            // второе нажатие во время удара запоминается
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(14).thenExecute(() -> {
+            helper.assertTrue(state.chain().equals("LL") && state.hits() == 2, "buffered chain " + state.chain() + " hits " + state.hits());
+            helper.assertTrue(foe[0].getHealth() < foe[0].getMaxHealth() && state.gauge > 0, "light attacks did nothing");
+            stand.run();
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(10).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(12).thenExecute(() -> {
+            helper.assertTrue(state.chain().equals("LLLL"), "no fourth hit " + state.chain());
+        });
+        // тяжёлый удар тратит выносливость и бьёт сильнее
+        seq.thenIdle(30).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            PlayerData d = PlayerData.get(p);
+            d.stamina = 100;
+            d.save(p);
+            CombatService.input(p, CombatService.HEAVY, 0);
+            helper.assertTrue(PlayerData.get(p).stamina == 92, "heavy is free");
+        });
+        seq.thenIdle(18).thenExecute(() -> helper.assertTrue(foe[0].getHealth() <= foe[0].getMaxHealth() - 3.5f, "heavy damage " + foe[0].getHealth()));
+        // добивание раненого
+        seq.thenIdle(20).thenExecute(() -> {
+            stand.run();
+            husk.get().setHealth(3.0f);
+            CombatService.input(p, CombatService.HEAVY, 0);
+        });
+        seq.thenIdle(42).thenExecute(() -> helper.assertTrue(!foe[0].isAlive(), "finisher did not finish: " + foe[0].getHealth()));
+        // идеальный блок и контратака
+        seq.thenIdle(10).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            p.setHealth(p.getMaxHealth());
+            p.invulnerableTime = 0;
+            CombatService.input(p, CombatService.GUARD, 1);
+            p.hurt(level.damageSources().mobAttack(foe[0]), 5.0f);
+            helper.assertTrue(p.getHealth() == p.getMaxHealth() && CombatService.counterReady(p), "no perfect block " + p.getHealth());
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(8).thenExecute(() -> {
+            helper.assertTrue(p.getX() > foe[0].getX(), "counter did not step behind");
+            helper.assertTrue(foe[0].getHealth() <= foe[0].getMaxHealth() - 5.0f, "weak counter " + foe[0].getHealth());
+        });
+        // обычный блок пропускает малую часть урона
+        seq.thenIdle(30).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            CombatService.input(p, CombatService.GUARD, 1);
+        });
+        seq.thenIdle(15).thenExecute(() -> {
+            p.setHealth(p.getMaxHealth());
+            p.invulnerableTime = 0;
+            int stamina = PlayerData.get(p).stamina;
+            p.hurt(level.damageSources().mobAttack(foe[0]), 6.0f);
+            float lost = p.getMaxHealth() - p.getHealth();
+            helper.assertTrue(lost > 0 && lost < 2.5f && PlayerData.get(p).stamina < stamina, "block passed " + lost);
+            CombatService.input(p, CombatService.GUARD, 0);
+        });
+        // уклонение
+        seq.thenIdle(30).thenExecute(() -> {
+            stand.run();
+            PlayerData d = PlayerData.get(p);
+            d.stamina = 100;
+            d.save(p);
+            p.setHealth(p.getMaxHealth());
+            p.invulnerableTime = 0;
+            CombatService.input(p, CombatService.DODGE, 1);
+            p.hurt(level.damageSources().mobAttack(foe[0]), 6.0f);
+            helper.assertTrue(p.getHealth() == p.getMaxHealth() && PlayerData.get(p).stamina == 85, "dodge failed");
+        });
+        // в воздухе своя серия и удар о землю
+        seq.thenIdle(50).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            p.setOnGround(false);
+            CombatService.input(p, CombatService.LIGHT, 0);
+            helper.assertTrue(state.chain().equals("aL"), "no air chain " + state.chain());
+        });
+        seq.thenIdle(10).thenExecute(() -> {
+            p.setOnGround(false);
+            husk.get();
+            CombatService.input(p, CombatService.HEAVY, 0);
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(foe[0].getHealth() == foe[0].getMaxHealth(), "slam hit before landing");
+            stand.run();
+        });
+        seq.thenIdle(5).thenExecute(() -> helper.assertTrue(foe[0].getHealth() < foe[0].getMaxHealth(), "slam did nothing"));
+        // техника обрывает серию и усиливается
+        seq.thenIdle(30).thenExecute(() -> {
+            stand.run();
+            husk.get();
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            CombatService.cancelInto(p);
+            helper.assertTrue(CombatService.cancelBonus(p) > 1.2f, "no jutsu cancel");
+        });
+        // командный удар вместе с напарником
+        seq.thenIdle(60).thenExecute(() -> {
+            stand.run();
+            Mob mob = husk.get();
+            CompanionService.toggle(p);
+            var friends = level.getEntitiesOfClass(Companion.class, p.getBoundingBox().inflate(8.0));
+            helper.assertTrue(!friends.isEmpty(), "no companion");
+            friends.get(0).setNoAi(true);
+            mob.hurt(level.damageSources().playerAttack(p), 1.0f);
+            mob.invulnerableTime = 0;
+            mob.hurt(level.damageSources().mobAttack(friends.get(0)), 1.0f);
+            helper.assertTrue(mob.getHealth() < mob.getMaxHealth() - 6.0f, "no team combo " + mob.getHealth());
+            friends.forEach(net.minecraft.world.entity.Entity::discard);
+        });
+        // ультимейт каждой стихии
+        for (String element : new String[]{"fire", "wind", "water", "earth", "lightning"}) {
+            seq.thenIdle(50).thenExecute(() -> {
+                stand.run();
+                husk.get();
+                PlayerData d = PlayerData.get(p);
+                d.element = element;
+                d.save(p);
+                state.gauge = CombatService.GAUGE_FULL;
+                CombatService.input(p, CombatService.ULTIMATE, 0);
+                helper.assertTrue(state.gauge == 0, "gauge not spent");
+            });
+            seq.thenIdle(30).thenExecute(() -> helper.assertTrue(!foe[0].isAlive() || foe[0].getHealth() < 5.0f,
+                    element + " ultimate: " + foe[0].getHealth()));
+        }
+        // декорации: манекен стоит, кувшин разбивается
+        seq.thenIdle(30).thenExecute(() -> {
+            foe[0].discard();
+            stand.run();
+            PropEntity dummy = Oath.PROP.get().create(level);
+            dummy.setKind(PropEntity.Kind.DUMMY);
+            dummy.moveTo(home.x + 2.0, home.y, home.z, 90.0f, 0.0f);
+            level.addFreshEntity(dummy);
+            foe[0] = dummy;
+            CombatService.input(p, CombatService.LIGHT, 0);
+        });
+        seq.thenIdle(10).thenExecute(() -> {
+            PropEntity dummy = (PropEntity) foe[0];
+            helper.assertTrue(dummy.total() > 0 && dummy.isAlive() && dummy.getHealth() == dummy.getMaxHealth(), "dummy " + dummy.total());
+            dummy.discard();
+            PropEntity jar = Oath.PROP.get().create(level);
+            jar.setKind(PropEntity.Kind.JAR);
+            jar.moveTo(home.x + 2.0, home.y, home.z, 90.0f, 0.0f);
+            level.addFreshEntity(jar);
+            foe[0] = jar;
+        });
+        seq.thenIdle(20).thenExecute(() -> {
+            stand.run();
+            CombatService.input(p, CombatService.HEAVY, 0);
+        });
+        seq.thenIdle(20).thenExecute(() -> helper.assertTrue(!foe[0].isAlive(), "jar did not break"));
+        // фазы босса
+        var boss = new Mob[1];
+        seq.thenIdle(5).thenExecute(() -> {
+            boss[0] = Oath.WARDEN.get().create(level);
+            boss[0].moveTo(home.x + 6.0, home.y, home.z, 90.0f, 0.0f);
+            boss[0].setNoAi(true);
+            level.addFreshEntity(boss[0]);
+            boss[0].setHealth(boss[0].getMaxHealth() * 0.5f);
+        });
+        seq.thenIdle(12).thenExecute(() -> {
+            helper.assertTrue(BossPhases.phase(boss[0]) == 2, "no second phase");
+            boss[0].setHealth(boss[0].getMaxHealth() * 0.2f);
+        });
+        seq.thenIdle(12).thenExecute(() -> {
+            helper.assertTrue(BossPhases.phase(boss[0]) == 3, "no third phase");
+            level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(16.0), e -> e != p)
+                    .forEach(net.minecraft.world.entity.Entity::discard);
+            CombatService.forget(p.getUUID());
+        });
+        seq.thenSucceed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)

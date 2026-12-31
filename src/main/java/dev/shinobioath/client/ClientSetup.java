@@ -62,6 +62,8 @@ public final class ClientSetup {
         e.register(EYES);
         e.register(TRANSFORM);
         e.register(VESSEL);
+        e.register(CombatClient.STANCE);
+        e.register(CombatClient.GUARD);
     }
 
     private static void tick(TickEvent.ClientTickEvent e) {
@@ -122,6 +124,7 @@ public final class ClientSetup {
                         124, 6, 0, 0, 24, 24, 24, 24);
             }
             Font font = Minecraft.getInstance().font;
+            CombatClient.hud(g, font, width, height);
             g.drawString(font, d.rank().title + "   Око " + d.eyeStage, 8, 6, 0xFFD966);
             bar(g, font, 8, 17, d.chakra, d.maxChakra(), 0xFF2E86DE, "Чакра ");
             bar(g, font, 8, 29, d.stamina, d.maxStamina(), 0xFF3FA34D, "Силы ");
@@ -173,6 +176,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.JUTSU_EFFECT.get(), EffectRenderer::new);
         e.registerEntityRenderer(Oath.FORM_AVATAR.get(), FormAvatarRenderer::new);
         e.registerEntityRenderer(Oath.BEAST.get(), BeastRenderer::new);
+        e.registerEntityRenderer(Oath.PROP.get(), PropRenderer::new);
         e.registerEntityRenderer(Oath.PACT.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.PACT_CHAMPION.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);
