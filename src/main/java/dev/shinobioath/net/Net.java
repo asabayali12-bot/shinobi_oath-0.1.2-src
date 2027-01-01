@@ -4,6 +4,7 @@ import dev.shinobioath.client.ClientState;
 import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.raid.RaidService;
+import dev.shinobioath.war.WarService;
 import dev.shinobioath.data.PlayerData;
 import java.util.UUID;
 import dev.shinobioath.skill.SkillService;
@@ -29,7 +30,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "18";
+    private static final String V = "19";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -86,6 +87,16 @@ public final class Net {
                     else if (msg.kind() == 43) RaidService.leave(p);
                     else if (msg.kind() == 44) RaidService.create(p, msg.value(), true);
                     else if (msg.kind() == 45) RaidService.panel(p);
+                    else if (msg.kind() == 50) WarService.panel(p);
+                    else if (msg.kind() == 51) WarService.ally(p, msg.value());
+                    else if (msg.kind() == 52) WarService.declare(p, msg.value());
+                    else if (msg.kind() == 53) WarService.peace(p, msg.value());
+                    else if (msg.kind() == 54) WarService.take(p, msg.value());
+                    else if (msg.kind() == 55) WarService.abandon(p);
+                    else if (msg.kind() == 56) WarService.story(p);
+                    else if (msg.kind() == 57) WarService.toggle(p);
+                    else if (msg.kind() == 58) WarService.call(p, true);
+                    else if (msg.kind() == 59) WarService.call(p, false);
                     else if (msg.kind() == 19) PactService.sign(p, msg.value());
                     else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
                     else if (msg.kind() == 21) PactService.upgrade(p, msg.value());

@@ -119,7 +119,8 @@ public class JutsuEffect extends Entity {
 
     /** Свои: сам игрок, другие игроки и призванные союзники. */
     public static boolean friendly(ServerPlayer p, Entity e) {
-        return e == p || e instanceof Player || e instanceof Ally || e instanceof TamableAnimal t && t.isTame();
+        return e == p || e instanceof Player || e instanceof Ally || e instanceof TamableAnimal t && t.isTame()
+                || e instanceof dev.shinobioath.war.WarNinja soldier && soldier.battle() != null && soldier.battle().sideOf(p) == soldier.side();
     }
 
     public int kind() { return entityData.get(KIND); }

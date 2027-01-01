@@ -53,5 +53,6 @@
  "item.shinobi_oath.relic_axeguard": "Warden's Axe",
  "item.shinobi_oath.relic_leviathan": "Leviathan Heart",
  "entity.shinobi_oath.raid_boss": "Legendary Boss",
- "entity.shinobi_oath.raid_minion": "Boss Minion"
+ "entity.shinobi_oath.raid_minion": "Boss Minion",
+ "entity.shinobi_oath.war_ninja": "War Shinobi"
 }

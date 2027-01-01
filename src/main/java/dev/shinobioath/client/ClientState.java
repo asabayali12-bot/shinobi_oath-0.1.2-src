@@ -27,7 +27,13 @@ public final class ClientState {
     /** Список рейдов и свои победы — присылается по запросу меню. */
     public static CompoundTag raids = new CompoundTag();
 
-    public static void panel(CompoundTag t) { raids = t; }
+    /** То же для меню войны. */
+    public static CompoundTag war = new CompoundTag();
+
+    public static void panel(CompoundTag t) {
+        if (t.getBoolean("war")) war = t;
+        else raids = t;
+    }
 
     public static void combat(CompoundTag t) {
         gauge = t.getInt("gauge");

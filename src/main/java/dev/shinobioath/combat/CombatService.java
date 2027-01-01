@@ -191,6 +191,7 @@ public final class CombatService {
         if (!(e instanceof LivingEntity living) || e == p || !living.isAlive() || e.isSpectator()) return false;
         if (e instanceof Player other) return p.server.isPvpAllowed() && p.canHarmPlayer(other);
         if (e instanceof Ally || e instanceof Companion || e instanceof TamableAnimal t && t.isTame()) return false;
+        if (e instanceof dev.shinobioath.war.WarNinja soldier && soldier.battle() != null && soldier.battle().sideOf(p) == soldier.side()) return false;
         if (e instanceof Mentor || e instanceof Scholar || e instanceof AbstractVillager || e instanceof ArmorStand) return false;
         return !e.getPersistentData().contains(ClanAbility.EXPIRES);
     }

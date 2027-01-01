@@ -415,7 +415,84 @@ public final class UiShots {
         if (r == s + 640) shot(mc, "r5_menu");
         if (r == s + 642) mc.setScreen(new OathScreen());
         if (r == s + 660) shot(mc, "r6_main_menu");
-        if (r == s + 670) mc.stop();
+        if (r >= s + 670) war(mc, server, r - (s + 670));
+    }
+
+    /** Войска, стычка, аванпост и меню войны. */
+    private static void war(Minecraft mc, net.minecraft.client.server.IntegratedServer server, int w) {
+        var roles = dev.shinobioath.war.Role.values();
+        if (w == 0) {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+            onServer(server, p -> {
+                clear(p);
+                p.setInvisible(true);
+                p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                p.teleportTo(p.serverLevel(), focus.x, focus.y + 20, focus.z, 180.0f, 0.0f);
+                for (int n = 0; n < roles.length; n++) soldier(p, 3.0 - n * 1.5, 0, roles[n]);
+            });
+        }
+        if (w == 3) camera(mc, 8.0f, 5.0, 0.7);
+        if (w == 30) shot(mc, "w0_roles");
+        if (w == 32) onServer(server, p -> {
+            clear(p);
+            for (int f = 0; f <= 5; f++) soldier(p, 3.75 - f * 1.5, f, dev.shinobioath.war.Role.GENIN);
+        });
+        if (w == 60) shot(mc, "w1_sides");
+        if (w == 62) onServer(server, p -> {
+            clear(p);
+            for (int f = 0; f <= 5; f++) soldier(p, 3.75 - f * 1.5, f, dev.shinobioath.war.Role.JONIN);
+        });
+        if (w == 90) shot(mc, "w2_captains");
+        if (w == 92) {
+            mc.setCameraEntity(mc.player);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            onServer(server, p -> {
+                clear(p);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.setInvisible(false);
+                home(p);
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 4000, 4));
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.created = true;
+                d.village = 0;
+                d.ninjaXp = 3000;
+                d.save(p);
+                dev.shinobioath.war.WarService.reset();
+                dev.shinobioath.war.WarData.get(p.server).conflicts = false;
+                var at = net.minecraft.core.BlockPos.containing(focus.x, focus.y, focus.z - 14);
+                dev.shinobioath.war.WarService.skirmish(p.server, dev.shinobioath.war.Battle.Kind.SKIRMISH, at, 0, dev.shinobioath.war.Faction.ROGUES, 6);
+            });
+        }
+        if (w == 130) shot(mc, "w3_battle");
+        if (w == 190) shot(mc, "w4_battle_later");
+        if (w == 192) onServer(server, p -> {
+            dev.shinobioath.war.WarService.reset();
+            clear(p);
+            home(p);
+            var data = dev.shinobioath.war.WarData.get(p.server);
+            data.posts.clear();
+            dev.shinobioath.war.WarService.ensurePosts(p.server);
+            var post = data.posts.get(0);
+            post.x = (int) focus.x;
+            post.z = (int) focus.z - 12;
+        });
+        if (w == 260) shot(mc, "w5_post");
+        if (w == 262) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            onServer(server, p -> dev.shinobioath.war.WarService.take(p, 0));
+            mc.setScreen(new dev.shinobioath.client.WarScreen());
+        }
+        if (w == 310) shot(mc, "w6_menu");
+        if (w == 312) mc.setScreen(new OathScreen());
+        if (w == 330) shot(mc, "w7_main_menu");
+        if (w == 340) mc.stop();
+    }
+
+    private static void soldier(net.minecraft.server.level.ServerPlayer p, double dx, int faction, dev.shinobioath.war.Role role) {
+        var w = (dev.shinobioath.war.WarNinja) spawn(p, dev.shinobioath.Oath.WAR_NINJA.get(), dx, 0.0, 190.0f);
+        w.preview(faction, role);
     }
 
     /** Точка, вокруг которой ставить камеру; null — сам игрок. */

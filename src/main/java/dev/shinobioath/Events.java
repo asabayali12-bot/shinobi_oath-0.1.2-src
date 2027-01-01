@@ -7,6 +7,7 @@ import dev.shinobioath.combat.PropEntity;
 import dev.shinobioath.combat.TeamCombos;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.raid.Arena;
+import dev.shinobioath.war.WarService;
 import dev.shinobioath.raid.RaidService;
 import dev.shinobioath.raid.RelicItem;
 import net.minecraft.world.entity.MobSpawnType;
@@ -164,11 +165,15 @@ public class Events {
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent e) { RaidService.reset(); }
+    public static void stopped(ServerStoppedEvent e) {
+        RaidService.reset();
+        WarService.reset();
+    }
 
     @SubscribeEvent
     public static void arenaBreak(BlockEvent.BreakEvent e) {
-        if (e.getLevel() instanceof net.minecraft.world.level.Level level && Arena.inside(level, e.getPos()) && !e.getPlayer().isCreative()) e.setCanceled(true);
+        if (e.getLevel() instanceof net.minecraft.world.level.Level level && !e.getPlayer().isCreative()
+                && (Arena.inside(level, e.getPos()) || WarService.protectedBlock(level, e.getPos()))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -179,7 +184,7 @@ public class Events {
 
     @SubscribeEvent
     public static void arenaExplosion(ExplosionEvent.Detonate e) {
-        e.getAffectedBlocks().removeIf(pos -> Arena.inside(e.getLevel(), pos));
+        e.getAffectedBlocks().removeIf(pos -> Arena.inside(e.getLevel(), pos) || WarService.protectedBlock(e.getLevel(), pos));
     }
 
     @SubscribeEvent
@@ -205,6 +210,7 @@ public class Events {
         TechniqueService.tick(time);
         CombatService.tick(time);
         RaidService.tick(e.getServer());
+        WarService.tick(e.getServer());
     }
 
     @SubscribeEvent

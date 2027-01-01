@@ -27,6 +27,10 @@ public class PlayerData {
     public int stamina = 100;
     /** Сколько раз побеждён каждый легендарный босс. */
     public int[] bossKills = new int[dev.shinobioath.raid.BossKind.values().length];
+    /** Репутация у пяти деревень, -100..100. */
+    public int[] reputation = new int[dev.shinobioath.war.Faction.VILLAGES];
+    /** Военное задание (-1 — нет), его ход и цель разведки; число побед в сражениях. */
+    public int warMission = -1, warProgress, warX, warZ, warWins;
     /** Выбранный глаз (-1 — нет), ступени и опыт всех глаз. */
     public int dojutsu = -1;
     /** Открытые формы (биты) и выбранная (-1 — нет). */
@@ -112,6 +116,12 @@ public class PlayerData {
         d.bountyCount = t.getInt("bountyCount");
         d.bountyDay = t.getLong("bountyDay");
         copy(t.getIntArray("bossKills"), d.bossKills);
+        copy(t.getIntArray("reputation"), d.reputation);
+        d.warMission = t.contains("warMission") ? t.getInt("warMission") : -1;
+        d.warProgress = t.getInt("warProgress");
+        d.warX = t.getInt("warX");
+        d.warZ = t.getInt("warZ");
+        d.warWins = t.getInt("warWins");
         d.companionLevel = t.getInt("companionLevel");
         d.companionXp = t.getInt("companionXp");
         d.companionId = t.getString("companionId");
@@ -173,6 +183,12 @@ public class PlayerData {
         t.putInt("bountyCount", bountyCount);
         t.putLong("bountyDay", bountyDay);
         t.putIntArray("bossKills", bossKills.clone());
+        t.putIntArray("reputation", reputation.clone());
+        t.putInt("warMission", warMission);
+        t.putInt("warProgress", warProgress);
+        t.putInt("warX", warX);
+        t.putInt("warZ", warZ);
+        t.putInt("warWins", warWins);
         t.putInt("companionLevel", companionLevel);
         t.putInt("companionXp", companionXp);
         t.putString("companionId", companionId);

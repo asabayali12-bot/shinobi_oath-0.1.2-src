@@ -93,6 +93,8 @@ public final class CombatClient {
 
     public static boolean hostile(Entity e) {
         if (!(e instanceof LivingEntity living) || !living.isAlive() || e == Minecraft.getInstance().player) return false;
+        // бойцы своей деревни — не цель
+        if (e instanceof dev.shinobioath.war.WarNinja soldier && soldier.faction() == ClientState.data.village) return false;
         return !(e instanceof Ally || e instanceof Companion || e instanceof Mentor || e instanceof Scholar || e instanceof AbstractVillager
                 || e instanceof ArmorStand || e instanceof TamableAnimal t && t.isTame());
     }

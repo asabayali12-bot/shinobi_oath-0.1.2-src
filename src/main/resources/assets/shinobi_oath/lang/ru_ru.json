@@ -53,5 +53,6 @@
  "item.shinobi_oath.relic_axeguard": "Топор Стража",
  "item.shinobi_oath.relic_leviathan": "Сердце Левиафана",
  "entity.shinobi_oath.raid_boss": "Легендарный босс",
- "entity.shinobi_oath.raid_minion": "Помощник босса"
+ "entity.shinobi_oath.raid_minion": "Помощник босса",
+ "entity.shinobi_oath.war_ninja": "Боец войны"
 }

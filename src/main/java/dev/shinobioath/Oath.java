@@ -105,6 +105,9 @@ public class Oath {
     public static final RegistryObject<EntityType<dev.shinobioath.raid.RaidMinion>> RAID_MINION = ENTITIES.register("raid_minion",
             () -> EntityType.Builder.<dev.shinobioath.raid.RaidMinion>of(dev.shinobioath.raid.RaidMinion::new, MobCategory.MONSTER)
                     .sized(0.7f, 1.8f).clientTrackingRange(8).build("raid_minion"));
+    public static final RegistryObject<EntityType<dev.shinobioath.war.WarNinja>> WAR_NINJA = ENTITIES.register("war_ninja",
+            () -> EntityType.Builder.<dev.shinobioath.war.WarNinja>of(dev.shinobioath.war.WarNinja::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f).clientTrackingRange(8).build("war_ninja"));
     /** Урон и скорость реликвий по порядку боссов. */
     private static final float[][] RELIC_STATS = {{6, -2.8f}, {3, -2.0f}, {4, -2.6f}, {3, -1.8f}, {3, -1.8f},
             {2, -1.4f}, {4, -2.4f}, {4, -2.2f}, {8, -3.2f}, {7, -2.6f}};
@@ -148,6 +151,7 @@ public class Oath {
         e.put(PROP.get(), dev.shinobioath.combat.PropEntity.attributes().build());
         e.put(RAID_BOSS.get(), dev.shinobioath.raid.RaidBoss.attributes().build());
         e.put(RAID_MINION.get(), dev.shinobioath.raid.RaidMinion.attributes().build());
+        e.put(WAR_NINJA.get(), dev.shinobioath.war.WarNinja.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

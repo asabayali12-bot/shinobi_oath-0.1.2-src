@@ -66,6 +66,13 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import dev.shinobioath.war.Battle;
+import dev.shinobioath.war.Faction;
+import dev.shinobioath.war.Role;
+import dev.shinobioath.war.WarData;
+import dev.shinobioath.war.WarNinja;
+import dev.shinobioath.war.WarService;
+
 import java.util.UUID;
 
 /** Проходит все миссии на сервере. В готовый jar не попадает. */
@@ -1086,5 +1093,188 @@ public class MissionTests {
             helper.assertTrue(PlayerData.get(p).quest == i + 1, "mission " + (i + 1) + " not completed, step " + PlayerData.get(p).step);
         }
         helper.succeed();
+    }
+
+    /** Чистая война и чунин из первой деревни, чьи враги его не убьют. */
+    private static ServerPlayer warrior(GameTestHelper helper) {
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        WarService.reset();
+        WarData data = WarData.get(level.getServer());
+        data.conflicts = false;
+        data.story = 0;
+        for (int a = 0; a < Faction.VILLAGES; a++) for (int b = 0; b < Faction.VILLAGES; b++) data.setRelation(a, b, WarData.NEUTRAL);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+        ServerPlayer p = player(helper);
+        PlayerData d = PlayerData.get(p);
+        d.created = true;
+        d.village = 0;
+        d.ninjaXp = Rank.CHUNIN.xp;
+        d.jp = 500;
+        d.save(p);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100000, 4));
+        return p;
+    }
+
+    /** Игрок добивает всех живых бойцов стороны противника. */
+    private static int defeat(ServerPlayer p, Battle battle) {
+        int killed = 0;
+        for (WarNinja w : new java.util.ArrayList<>(battle.army)) {
+            if (!w.isAlive() || w.side() != 1) continue;
+            for (int i = 0; i < 40 && w.isAlive(); i++) {
+                w.invulnerableTime = 0;
+                w.hurt(p.damageSources().playerAttack(p), 1000.0f);
+            }
+            if (!w.isAlive()) killed++;
+        }
+        return killed;
+    }
+
+    /** Стычка: свои неуязвимы для игрока, победа даёт награду и репутацию. */
+    @GameTest(template = "empty", batch = "war_skirmish", timeoutTicks = 600)
+    public static void warSkirmish(GameTestHelper helper) {
+        ServerPlayer p = warrior(helper);
+        var seq = helper.startSequence();
+        var jp = new int[1];
+        seq.thenIdle(20).thenExecute(() -> {
+            WarService.take(p, WarService.Mission.PATROL.ordinal());
+            jp[0] = PlayerData.get(p).jp;
+            WarService.call(p, false);
+            Battle battle = WarService.main();
+            helper.assertTrue(battle != null && battle.kind == Battle.Kind.SKIRMISH, "no skirmish");
+            helper.assertTrue(battle.alive(0) >= 5 && battle.alive(1) >= 5, "armies missing: " + battle.alive(0) + "/" + battle.alive(1));
+            WarNinja own = battle.army.stream().filter(w -> w.side() == 0).findFirst().orElseThrow();
+            WarNinja foe = battle.army.stream().filter(w -> w.side() == 1).findFirst().orElseThrow();
+            helper.assertTrue(!own.hurt(p.damageSources().playerAttack(p), 5.0f), "ally was hurt");
+            helper.assertTrue(!own.hostileTo(p) && foe.hostileTo(p) && own.hostileTo(foe), "wrong hostility");
+            int killed = defeat(p, battle);
+            helper.assertTrue(killed >= 5 && PlayerData.get(p).warProgress == killed, "mission progress " + PlayerData.get(p).warProgress + " of " + killed);
+        });
+        seq.thenIdle(60).thenExecute(() -> {
+            PlayerData d = PlayerData.get(p);
+            helper.assertTrue(WarService.main() == null, "skirmish did not end");
+            helper.assertTrue(d.warWins == 1 && d.jp > jp[0] + Battle.Kind.SKIRMISH.jp && d.reputation[0] >= 5, "no reward: " + d.jp + " " + d.warWins);
+            WarService.reset();
+        });
+        seq.thenSucceed();
+    }
+
+    /** Союзы, мир и война; оборона из трёх волн с подкреплением союзника. */
+    @GameTest(template = "empty", batch = "war_defense", timeoutTicks = 1500)
+    public static void warDefense(GameTestHelper helper) {
+        ServerPlayer p = warrior(helper);
+        var server = helper.getLevel().getServer();
+        WarData data = WarData.get(server);
+        var seq = helper.startSequence();
+        var jp = new int[1];
+        seq.thenIdle(20).thenExecute(() -> {
+            WarService.ally(p, 1);
+            helper.assertTrue(data.relation(0, 1) == WarData.NEUTRAL, "alliance without reputation");
+            PlayerData d = PlayerData.get(p);
+            d.reputation[1] = WarService.ALLY_REPUTATION;
+            d.save(p);
+            WarService.ally(p, 1);
+            helper.assertTrue(data.relation(1, 0) == WarData.ALLY && PlayerData.get(p).jp == 500 - WarService.ALLY_JP, "no alliance");
+            WarService.declare(p, 2);
+            helper.assertTrue(data.relation(0, 2) == WarData.WAR && PlayerData.get(p).reputation[2] == -20, "no war");
+            WarService.peace(p, 2);
+            helper.assertTrue(data.relation(0, 2) == WarData.NEUTRAL && PlayerData.get(p).jp == 500 - WarService.ALLY_JP - WarService.PEACE_JP, "no peace");
+            WarService.take(p, WarService.Mission.DEFEND.ordinal());
+            jp[0] = PlayerData.get(p).jp;
+            Battle battle = WarService.defense(server, p.blockPosition(), 0, Faction.ROGUES);
+            helper.assertTrue(battle != null && battle.waves == 3, "no defense");
+            helper.assertTrue(battle.army.stream().anyMatch(w -> w.side() == 0 && w.faction() == 1), "ally sent no help");
+            defeat(p, battle);
+        });
+        seq.thenIdle(160).thenExecute(() -> {
+            Battle battle = WarService.main();
+            helper.assertTrue(battle != null && battle.wave == 2 && battle.alive(1) > 0, "no second wave");
+            defeat(p, battle);
+        });
+        seq.thenIdle(160).thenExecute(() -> {
+            Battle battle = WarService.main();
+            helper.assertTrue(battle != null && battle.wave == 3, "no third wave");
+            defeat(p, battle);
+        });
+        seq.thenIdle(60).thenExecute(() -> {
+            PlayerData d = PlayerData.get(p);
+            helper.assertTrue(WarService.main() == null, "defense did not end");
+            helper.assertTrue(d.jp >= jp[0] + Battle.Kind.DEFENSE.jp + WarService.Mission.DEFEND.jp && d.warMission == -1, "no defense reward: " + d.jp);
+            helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.CHAKRA_PILL.get())), "no supplies");
+            WarService.reset();
+        });
+        seq.thenSucceed();
+    }
+
+    /** Захват аванпоста и все четыре этапа большой войны. */
+    @GameTest(template = "empty", batch = "war_story", timeoutTicks = 2000)
+    public static void warPostsAndStory(GameTestHelper helper) {
+        ServerPlayer p = warrior(helper);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        WarData data = WarData.get(server);
+        data.posts.clear();
+        WarService.ensurePosts(server);
+        helper.assertTrue(data.posts.size() == WarService.POSTS, "no posts");
+        WarData.Post post = data.posts.get(0);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
+        post.x = at.getX() + 30;
+        post.z = at.getZ() + 30;
+        var seq = helper.startSequence();
+        var jp = new int[1];
+        seq.thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(post.built() && WarService.garrison(post) != null, "post not built or empty");
+            helper.assertTrue(WarService.protectedBlock(level, new net.minecraft.core.BlockPos(post.x, post.y, post.z)), "post not protected");
+            WarService.take(p, WarService.Mission.CAPTURE.ordinal());
+            jp[0] = PlayerData.get(p).jp;
+            p.teleportTo(post.x + 1.5, post.y + 1, post.z + 1.5);
+        });
+        seq.thenIdle(40).thenExecute(() -> {
+            helper.assertTrue(post.owner == Faction.ROGUES, "captured despite the garrison");
+            var garrison = WarService.garrison(post);
+            for (WarNinja w : new java.util.ArrayList<>(garrison.army)) w.kill();
+        });
+        seq.thenIdle(WarService.CAPTURE_TICKS + 80).thenExecute(() -> {
+            helper.assertTrue(post.owner == 0, "not captured");
+            helper.assertTrue(PlayerData.get(p).jp == jp[0] + 40 + WarService.Mission.CAPTURE.jp, "no capture reward: " + PlayerData.get(p).jp);
+            Battle battle = WarService.postDefense(server, post, 2);
+            helper.assertTrue(battle != null && battle.kind == Battle.Kind.POST_DEFENSE, "no post defense");
+            WarService.win(server, battle, 1);
+            helper.assertTrue(post.owner == 2, "lost post keeps the owner");
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            WarService.story(p);
+            helper.assertTrue(data.story == 1 && WarService.main().kind == Battle.Kind.CLASH, "stage 1 did not start");
+            defeat(p, WarService.main());
+        });
+        seq.thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(data.story == 2 && WarService.main() == null, "stage 1 not passed: " + data.story);
+            WarService.story(p);
+            helper.assertTrue(WarService.main().kind == Battle.Kind.SIEGE, "no siege");
+            defeat(p, WarService.main());
+        });
+        for (int wave = 2; wave <= 3; wave++) seq.thenIdle(160).thenExecute(() -> defeat(p, WarService.main()));
+        seq.thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(data.story == 3, "siege not passed: " + data.story);
+            WarService.story(p);
+            WarService.capture(server, data, post, p);
+            helper.assertTrue(data.story == 4, "banner stage not passed");
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            jp[0] = PlayerData.get(p).jp;
+            WarService.story(p);
+            Battle battle = WarService.main();
+            helper.assertTrue(battle.kind == Battle.Kind.FINAL && battle.army.stream().anyMatch(w -> w.role() == Role.COMMANDER), "no marshal");
+            defeat(p, battle);
+        });
+        seq.thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(data.story == WarData.STORY_DONE, "war not won");
+            helper.assertTrue(PlayerData.get(p).jp >= jp[0] + 500, "no war reward");
+            helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.KATANA.get())) || p.getInventory().items.stream().anyMatch(x -> x.is(Oath.KATANA.get())), "no blade");
+            WarService.reset();
+        });
+        seq.thenSucceed();
     }
 }
