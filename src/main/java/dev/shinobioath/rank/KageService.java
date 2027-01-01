@@ -26,9 +26,9 @@ public final class KageService {
     public static final long ABSENCE = 7L * 24 * 60 * 60 * 1000;
 
     public enum Upgrade {
-        ACADEMY("Академия", "+10% опыта жителям за уровень"),
-        HOSPITAL("Госпиталь", "жители понемногу лечатся, выше уровень — чаще"),
-        GUARD("Стража", "+1 капитан в обороне деревни за уровень");
+        ACADEMY("Академия", "+10% опыта за уровень"),
+        HOSPITAL("Госпиталь", "жители понемногу лечатся"),
+        GUARD("Стража", "+1 капитан в обороне");
 
         public final String title, info;
 

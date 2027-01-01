@@ -53,10 +53,14 @@ public class RankScreen extends Screen {
         add(quiz ? "Продолжить тест" : "Экзамен", right + 96, top + 118, 92, quiz || t.getBoolean("canExam") && !examining, () -> go(65, 0));
         add("Прервать", right + 192, top + 118, 92, examining || drilling >= 0, () -> send(67, 0));
         int[] drills = t.getIntArray("drills");
+        // ширина по длине названия, идущая тренировка подсвечена цветом
+        int[] widths = {72, 86, 62, 58};
+        int x = right;
         for (TrainingService.Drill drill : TrainingService.Drill.values()) {
             int i = drill.ordinal();
-            add((drilling == i ? "§a▶ " : "") + drill.title + " " + (i < drills.length ? drills[i] : 0) + "/" + TrainingService.MAX_LEVEL,
-                    right + i * 72, top + 150, 70, !examining, () -> go(61, i));
+            add((drilling == i ? "§a" : "") + drill.title + " " + (i < drills.length ? drills[i] : 0) + "/" + TrainingService.MAX_LEVEL,
+                    x, top + 150, widths[i], !examining, () -> go(61, i));
+            x += widths[i] + 2;
         }
         int contract = t.getInt("contract"), rank = t.getInt("rank");
         int[] done = t.getIntArray("contracts");

@@ -1533,7 +1533,8 @@ public class MissionTests {
         seq.thenIdle(5).thenExecute(() -> {
             p.removeAllEffects();
             p.invulnerableTime = 0;
-            p.hurt(p.damageSources().generic(), 100000.0f);
+            // обычный урон первые секунды после входа не проходит, поэтому берём неотвратимый
+            p.hurt(p.damageSources().genericKill(), 100000.0f);
             helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth(), "death on the exam ground was real");
             helper.assertTrue(ExamService.of(p) == null && p.position().distanceTo(home) < 3, "exam not failed on death");
             ExamService.start(p, false);

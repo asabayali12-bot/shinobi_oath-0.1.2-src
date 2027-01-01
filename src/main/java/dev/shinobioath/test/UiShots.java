@@ -518,7 +518,7 @@ public final class UiShots {
         if (k == 40) shot(mc, "n0_rank");
         if (k == 42) {
             mc.setScreen(null);
-            mc.options.hideGui = false;
+            mc.options.hideGui = true;
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
             onServer(server, p -> dev.shinobioath.rank.ExamService.start(p, true));
         }
@@ -536,8 +536,9 @@ public final class UiShots {
             while (exam.step().stage() == dev.shinobioath.rank.ExamService.Stage.QUIZ) dev.shinobioath.rank.ExamService.answer(p, exam.answer);
             p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
             var at = dev.shinobioath.rank.ExamGround.at(exam.slot, 0, 24);
-            p.teleportTo(p.serverLevel(), at.x, at.y + 18, at.z, 180.0f, 40.0f);
+            p.teleportTo(p.serverLevel(), at.x, at.y + 8, at.z - 3, 180.0f, 30.0f);
         });
+        if (k == 143) mc.options.hideGui = true;
         if (k == 143) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         if (k == 200) shot(mc, "n3_stealth");
         if (k == 202) {
@@ -554,6 +555,7 @@ public final class UiShots {
                 dev.shinobioath.rank.ExamService.start(p, true);
             });
         }
+        if (k == 230) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         if (k == 260) shot(mc, "n4_targets");
         if (k == 262) {
             mc.options.hideGui = true;

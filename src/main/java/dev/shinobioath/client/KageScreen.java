@@ -48,12 +48,12 @@ public class KageScreen extends Screen {
             add(full ? "Готово" : "Строить: " + KageService.cost(level), left + 220, top + 70 + i * 26, 100,
                     mine && !full && t.getInt("treasury") >= KageService.cost(level), () -> send(73, i));
         }
-        add("Наградить жителей (" + KageService.REWARD_COST + " из казны)", left, top + 150, 200,
+        add("Наградить жителей (" + KageService.REWARD_COST + " из казны)", left, top + 152, 200,
                 mine && t.getInt("treasury") >= KageService.REWARD_COST, () -> send(74, 0));
         ListTag successors = t.getList("successors", Tag.TAG_STRING);
         for (int i = 0; i < Math.min(2, successors.size()); i++) {
             int index = i;
-            add("Передать пост: " + successors.getString(i), left + i * 162, top + 172, 158, true, () -> send(75, index));
+            add("Передать пост: " + successors.getString(i), left + i * 162, top + 173, 158, true, () -> send(75, index));
         }
     }
 
