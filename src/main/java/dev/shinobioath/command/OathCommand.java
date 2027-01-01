@@ -31,6 +31,8 @@ public final class OathCommand {
                 .then(Commands.literal("cloak").then(number("level", 0, 4, VesselService::setCloak)))
                 .then(action("burst", VesselService::burst))
                 .then(action("shield", StormEye::toggleShield))
+                .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
+                        .then(number("amount", 1, 10000, dev.shinobioath.ability.ChakraService::addXp)))
                 .then(Commands.literal("reroll").requires(s -> s.hasPermission(2)).executes(c -> run(c, SkillService::roll)))
                 .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                         .then(action("warden", p -> Oath.WARDEN.get().spawn(p.serverLevel(), p.blockPosition().above(), MobSpawnType.COMMAND)))

@@ -69,7 +69,8 @@ public final class RaidService {
         BossKind kind = BossKind.of(ordinal);
         if (kind == null) return;
         String why = blocked(PlayerData.get(p), kind);
-        if (of(p) != null) why = "Вы уже в рейде";
+        if (p.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) why = "В мирной сложности боссы не появляются";
+        else if (of(p) != null) why = "Вы уже в рейде";
         else if (RAIDS.containsKey(kind)) why = "На этого босса уже идёт рейд — вступайте в него";
         if (why != null) {
             say(p, why);
@@ -127,6 +128,7 @@ public final class RaidService {
             p.stopRiding();
             p.teleportTo(level, at.x, at.y, at.z, 180.0f, 0.0f);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, COUNTDOWN, 4));
+            if (p.isCreative()) p.sendSystemMessage(Component.literal("§eВ творческом режиме босс вас не атакует. Для боя включите выживание."));
             p.sendSystemMessage(Component.literal("§6" + raid.kind.title + "§r: " + raid.kind.story + " Жизней на отряд: " + raid.lives + "."));
         }
     }

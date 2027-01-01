@@ -337,6 +337,10 @@ public final class UiShots {
                 camera(mc, 12.0f, big ? 12.0 : 5.0, big ? 2.5 : 0.9);
             }
             if (part == 34) shot(mc, "b_" + i + "_" + kind.id);
+            if (kind.large()) {
+                if (part == 35) camera(mc, -65.0f, 13.0, 2.5);
+                if (part == 39) shot(mc, "b_side");
+            }
         }
         int s = kinds.length * each;
         if (r == s) onServer(server, p -> {

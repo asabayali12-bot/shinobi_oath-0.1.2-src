@@ -54,6 +54,8 @@ public class RaidScreen extends Screen {
         for (BossKind kind : BossKind.values()) {
             int i = kind.ordinal();
             String name = kind.title.contains(",") ? kind.title.substring(0, kind.title.indexOf(',')) : kind.title;
+            // длинное имя не помещается на кнопку: остаётся первое слово
+            if (font.width(name) > 110) name = name.substring(0, name.indexOf(' '));
             String color = i == selected ? "§e▶ " : raidOf(i) != null ? "§b" : kills(i) > 0 ? "§a" : "";
             add(color + name, width / 2 - 204, top() + 14 + i * 19, 134, true, () -> {
                 selected = i;
