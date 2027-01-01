@@ -93,7 +93,7 @@ public class RelicItem extends SwordItem {
     private void cast(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         Vec3 look = Vec3.directionFromRotation(0, p.getYRot()), body = p.position().add(0, 1, 0);
-        float power = 1.0f + 0.1f * PlayerData.get(p).rank().ordinal();
+        float power = 1.0f + 0.1f * PlayerData.get(p).rank().power;
         switch (kind) {
             case GENSAI -> {
                 for (LivingEntity e : foes(p, 8, 55)) {

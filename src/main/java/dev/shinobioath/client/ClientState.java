@@ -30,9 +30,18 @@ public final class ClientState {
     /** То же для меню войны. */
     public static CompoundTag war = new CompoundTag();
 
+    /** Меню ранга, текущий вопрос экзамена и кабинет Каге. */
+    public static CompoundTag rankMenu = new CompoundTag(), quiz = new CompoundTag(), kage = new CompoundTag();
+    public static boolean openQuiz;
+
     public static void panel(CompoundTag t) {
         if (t.getBoolean("war")) war = t;
-        else raids = t;
+        else if (t.getBoolean("rankMenu")) rankMenu = t;
+        else if (t.getBoolean("kageMenu")) kage = t;
+        else if (t.getBoolean("quiz")) {
+            quiz = t;
+            openQuiz = !t.getBoolean("done");
+        } else raids = t;
     }
 
     public static void combat(CompoundTag t) {

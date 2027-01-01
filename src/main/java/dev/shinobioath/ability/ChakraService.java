@@ -115,19 +115,17 @@ public final class ChakraService {
         if (chakra != d.chakra || stamina != d.stamina || practice != d.practice) d.save(p);
     }
 
-    /** Опыт шиноби. При новом ранге открытые техники встают в свободные слоты. */
+    /** Опыт шиноби. Сам по себе ранг не меняет: он открывает допуск к следующему. */
     public static void addXp(ServerPlayer p, int amount) {
         PlayerData d = PlayerData.get(p);
-        Rank before = d.rank();
-        d.ninjaXp += amount;
-        Rank after = d.rank();
-        if (after != before) {
-            for (int ability = 13; ability <= 15; ability++) {
-                int id = ability, free = AbilityService.freeSlot(d);
-                if (free >= 0 && d.learned(id) && Arrays.stream(d.slots).noneMatch(v -> v == id)) d.slots[free] = id;
+        int before = d.ninjaXp;
+        d.ninjaXp += dev.shinobioath.rank.KageService.xpBonus(p, amount);
+        if (d.rank() != Rank.KAGE) {
+            Rank next = Rank.of(d.rank().ordinal() + 1);
+            if (before < next.xp && d.ninjaXp >= next.xp) {
+                p.sendSystemMessage(Component.literal("§6Опыта достаточно для ранга " + next.title + "§r. Остальные условия — в меню «Ранг»."));
+                p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
             }
-            p.sendSystemMessage(Component.literal("§6Новый ранг: " + after.title + "§r. Чакра и выносливость выросли."));
-            p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
         }
         d.save(p);
     }

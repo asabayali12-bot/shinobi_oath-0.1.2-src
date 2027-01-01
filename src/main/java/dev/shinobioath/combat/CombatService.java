@@ -192,6 +192,7 @@ public final class CombatService {
         if (e instanceof Player other) return p.server.isPvpAllowed() && p.canHarmPlayer(other);
         if (e instanceof Ally || e instanceof Companion || e instanceof TamableAnimal t && t.isTame()) return false;
         if (e instanceof dev.shinobioath.war.WarNinja soldier && soldier.battle() != null && soldier.battle().sideOf(p) == soldier.side()) return false;
+        if (e instanceof dev.shinobioath.rank.ExamNinja n && n.mode() != dev.shinobioath.rank.ExamNinja.Mode.FIGHTER) return false;
         if (e instanceof Mentor || e instanceof Scholar || e instanceof AbstractVillager || e instanceof ArmorStand) return false;
         return !e.getPersistentData().contains(ClanAbility.EXPIRES);
     }
@@ -224,7 +225,7 @@ public final class CombatService {
         PlayerData d = PlayerData.get(p);
         // серии бьют часто, поэтому оружие входит в урон не целиком
         double value = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.6 + 2.0;
-        return (float) (value * (1.0 + 0.08 * d.rank().ordinal()));
+        return (float) (value * (1.0 + 0.08 * d.rank().power));
     }
 
     private static boolean damage(ServerPlayer p, LivingEntity target, float amount) {

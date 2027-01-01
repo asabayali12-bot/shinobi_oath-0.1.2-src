@@ -63,7 +63,7 @@ public final class Ultimates {
     private static void burst(ServerPlayer p, CombatService.State s, String element, int color) {
         ServerLevel level = p.serverLevel();
         PlayerData d = PlayerData.get(p);
-        float amount = 24.0f * d.jutsuPower() * (1.0f + 0.15f * d.rank().ordinal());
+        float amount = 24.0f * d.jutsuPower() * (1.0f + 0.15f * d.rank().power);
         JutsuEffect.slash(p, JutsuEffect.SHOCK, p.position().add(0, 0.2, 0), 16, 6.0f, color, 0);
         JutsuEffect.slash(p, JutsuEffect.SHOCK, p.position().add(0, 1.4, 0), 12, 4.0f, color, 0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(RADIUS),

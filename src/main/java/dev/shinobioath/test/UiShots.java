@@ -137,6 +137,7 @@ public final class UiShots {
             var p = server.getPlayerList().getPlayers().get(0);
             var d = dev.shinobioath.data.PlayerData.get(p);
             d.ninjaXp = 1300;
+            d.setRank(dev.shinobioath.data.Rank.JONIN);
             d.chakra = 40;
             d.save(p);
             dev.shinobioath.ability.ChakraService.concentrate(p, true);
@@ -156,6 +157,7 @@ public final class UiShots {
                 dev.shinobioath.ability.ChakraService.concentrate(p, false);
                 var d = dev.shinobioath.data.PlayerData.get(p);
                 d.ninjaXp = 3000;
+                d.setRank(dev.shinobioath.data.Rank.KAGE);
                 d.save(p);
                 p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 180.0f, 12.0f);
             });
@@ -172,6 +174,7 @@ public final class UiShots {
                 p.teleportTo(level, floor.getX() + 0.5, floor.getY(), floor.getZ() + 0.5, 180.0f, 0.0f);
                 var d = dev.shinobioath.data.PlayerData.get(p);
                 d.ninjaXp = 3000;
+                d.setRank(dev.shinobioath.data.Rank.KAGE);
                 d.jp = 10000;
                 d.forms = (1 << dev.shinobioath.form.Form.values().length) - 1;
                 d.form = 0;
@@ -362,6 +365,7 @@ public final class UiShots {
                 home(p);
                 var d = dev.shinobioath.data.PlayerData.get(p);
                 d.ninjaXp = 3000;
+                d.setRank(dev.shinobioath.data.Rank.KAGE);
                 d.save(p);
                 dev.shinobioath.raid.RaidService.create(p, 0, true);
             });
@@ -458,6 +462,7 @@ public final class UiShots {
                 d.created = true;
                 d.village = 0;
                 d.ninjaXp = 3000;
+                d.setRank(dev.shinobioath.data.Rank.KAGE);
                 d.save(p);
                 dev.shinobioath.war.WarService.reset();
                 dev.shinobioath.war.WarData.get(p.server).conflicts = false;
@@ -487,7 +492,104 @@ public final class UiShots {
         if (w == 310) shot(mc, "w6_menu");
         if (w == 312) mc.setScreen(new OathScreen());
         if (w == 330) shot(mc, "w7_main_menu");
-        if (w == 340) mc.stop();
+        if (w >= 340) ranks(mc, server, w - 340);
+    }
+
+    /** Меню ранга, этапы экзаменов, регалии и кабинет Каге. */
+    private static void ranks(Minecraft mc, net.minecraft.client.server.IntegratedServer server, int k) {
+        if (k == 0) {
+            mc.setScreen(null);
+            onServer(server, p -> {
+                dev.shinobioath.war.WarService.reset();
+                clear(p);
+                home(p);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 6000, 4));
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.setRank(dev.shinobioath.data.Rank.GENIN);
+                d.ninjaXp = 400;
+                java.util.Arrays.fill(d.drills, 2);
+                d.contracts[1] = 2;
+                d.trials = 0;
+                d.save(p);
+            });
+        }
+        if (k == 4) mc.setScreen(new dev.shinobioath.client.RankScreen());
+        if (k == 40) shot(mc, "n0_rank");
+        if (k == 42) {
+            mc.setScreen(null);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            onServer(server, p -> dev.shinobioath.rank.ExamService.start(p, true));
+        }
+        if (k == 100) shot(mc, "n1_protect");
+        if (k == 102) onServer(server, p -> {
+            dev.shinobioath.rank.ExamService.cancel(p);
+            var d = dev.shinobioath.data.PlayerData.get(p);
+            d.trials = 1 << dev.shinobioath.data.Rank.CHUNIN.ordinal();
+            d.save(p);
+            dev.shinobioath.rank.ExamService.start(p, false);
+        });
+        if (k == 140) shot(mc, "n2_quiz");
+        if (k == 142) onServer(server, p -> {
+            var exam = dev.shinobioath.rank.ExamService.of(p);
+            while (exam.step().stage() == dev.shinobioath.rank.ExamService.Stage.QUIZ) dev.shinobioath.rank.ExamService.answer(p, exam.answer);
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            var at = dev.shinobioath.rank.ExamGround.at(exam.slot, 0, 24);
+            p.teleportTo(p.serverLevel(), at.x, at.y + 18, at.z, 180.0f, 40.0f);
+        });
+        if (k == 143) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        if (k == 200) shot(mc, "n3_stealth");
+        if (k == 202) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            onServer(server, p -> {
+                dev.shinobioath.rank.ExamService.cancel(p);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.setRank(dev.shinobioath.data.Rank.ACADEMY);
+                d.ninjaXp = 100;
+                d.contracts[0] = 2;
+                d.trials = 0;
+                d.save(p);
+                dev.shinobioath.rank.ExamService.start(p, true);
+            });
+        }
+        if (k == 260) shot(mc, "n4_targets");
+        if (k == 262) {
+            mc.options.hideGui = true;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            onServer(server, p -> {
+                dev.shinobioath.rank.ExamService.cancel(p);
+                home(p);
+                p.getInventory().armor.set(3, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.ANBU_MASK.get()));
+                p.getInventory().armor.set(2, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.KAGE_MANTLE.get()));
+                p.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.ANBU_MASK.get()));
+                p.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(dev.shinobioath.Oath.KAGE_MANTLE.get()));
+            });
+        }
+        if (k == 300) shot(mc, "n5_regalia_front");
+        if (k == 302) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        if (k == 320) shot(mc, "n6_regalia_back");
+        if (k == 322) {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            onServer(server, p -> {
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.setRank(dev.shinobioath.data.Rank.KAGE);
+                d.reputation[0] = 60;
+                d.jp = 500;
+                d.save(p);
+                dev.shinobioath.rank.KageService.claim(p);
+                dev.shinobioath.rank.KageData.get(p.server).seats[0].treasury = 450;
+            });
+        }
+        if (k == 330) mc.setScreen(new dev.shinobioath.client.KageScreen());
+        if (k == 380) shot(mc, "n7_kage");
+        if (k == 382) mc.setScreen(new dev.shinobioath.client.RankScreen());
+        if (k == 420) shot(mc, "n8_rank_kage");
+        if (k == 422) mc.setScreen(new OathScreen());
+        if (k == 440) shot(mc, "n9_main_menu");
+        if (k == 450) mc.stop();
     }
 
     private static void soldier(net.minecraft.server.level.ServerPlayer p, double dx, int faction, dev.shinobioath.war.Role role) {

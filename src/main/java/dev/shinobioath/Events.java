@@ -8,6 +8,11 @@ import dev.shinobioath.combat.TeamCombos;
 import dev.shinobioath.net.Net;
 import dev.shinobioath.raid.Arena;
 import dev.shinobioath.war.WarService;
+import dev.shinobioath.rank.ContractService;
+import dev.shinobioath.rank.ExamGround;
+import dev.shinobioath.rank.ExamService;
+import dev.shinobioath.rank.KageService;
+import dev.shinobioath.rank.TrainingService;
 import dev.shinobioath.raid.RaidService;
 import dev.shinobioath.raid.RelicItem;
 import net.minecraft.world.entity.MobSpawnType;
@@ -81,6 +86,7 @@ public class Events {
         if (e.getEntity() instanceof ServerPlayer p) {
             // вышел из игры на арене — возвращаем домой
             RaidService.login(p);
+            ExamService.login(p);
             Net.look(p);
             if (!PlayerData.get(p).created) {
                 var open = PlayerData.get(p).write();
@@ -99,7 +105,8 @@ public class Events {
     public static void displayName(PlayerEvent.NameFormat e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             PlayerData d = PlayerData.get(p);
-            if (d.created) e.setDisplayname(Component.literal(d.name + " (" + e.getUsername().getString() + ")"));
+            if (d.created) e.setDisplayname(Component.literal((p.server != null && KageService.holds(p) ? "§6[Каге]§r " : "")
+                    + d.name + " (" + e.getUsername().getString() + ")"));
         }
     }
 
@@ -155,41 +162,50 @@ public class Events {
         BeastService.forget(e.getEntity().getUUID());
         PactService.forget(e.getEntity().getUUID());
         CombatService.forget(e.getEntity().getUUID());
-        if (e.getEntity() instanceof ServerPlayer p) RaidService.logout(p);
+        if (e.getEntity() instanceof ServerPlayer p) {
+            RaidService.logout(p);
+            ExamService.logout(p);
+            TrainingService.stop(p);
+            ContractService.logout(p);
+        }
     }
 
     /** В рейде смерть не настоящая: боец возвращается ко входу арены. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void raidDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && RaidService.lethal(p)) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (RaidService.lethal(p) || ExamService.lethal(p))) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
         RaidService.reset();
         WarService.reset();
+        ExamService.reset();
+        TrainingService.reset();
+        ContractService.reset();
     }
 
     @SubscribeEvent
     public static void arenaBreak(BlockEvent.BreakEvent e) {
         if (e.getLevel() instanceof net.minecraft.world.level.Level level && !e.getPlayer().isCreative()
-                && (Arena.inside(level, e.getPos()) || WarService.protectedBlock(level, e.getPos()))) e.setCanceled(true);
+                && (Arena.inside(level, e.getPos()) || ExamGround.inside(level, e.getPos()) || WarService.protectedBlock(level, e.getPos()))) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void arenaPlace(BlockEvent.EntityPlaceEvent e) {
-        if (e.getLevel() instanceof net.minecraft.world.level.Level level && Arena.inside(level, e.getPos())
+        if (e.getLevel() instanceof net.minecraft.world.level.Level level && (Arena.inside(level, e.getPos()) || ExamGround.inside(level, e.getPos()))
                 && e.getEntity() instanceof Player p && !p.isCreative()) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void arenaExplosion(ExplosionEvent.Detonate e) {
-        e.getAffectedBlocks().removeIf(pos -> Arena.inside(e.getLevel(), pos) || WarService.protectedBlock(e.getLevel(), pos));
+        e.getAffectedBlocks().removeIf(pos -> Arena.inside(e.getLevel(), pos) || ExamGround.inside(e.getLevel(), pos) || WarService.protectedBlock(e.getLevel(), pos));
     }
 
     @SubscribeEvent
     public static void arenaSpawn(MobSpawnEvent.FinalizeSpawn e) {
-        if (e.getSpawnType() == MobSpawnType.NATURAL && Arena.inside(e.getEntity().level(), e.getEntity().blockPosition())) e.setSpawnCancelled(true);
+        if (e.getSpawnType() == MobSpawnType.NATURAL && (Arena.inside(e.getEntity().level(), e.getEntity().blockPosition())
+                || ExamGround.inside(e.getEntity().level(), e.getEntity().blockPosition()))) e.setSpawnCancelled(true);
     }
 
     private static void sync(Player player) {
@@ -211,6 +227,9 @@ public class Events {
         CombatService.tick(time);
         RaidService.tick(e.getServer());
         WarService.tick(e.getServer());
+        ExamService.tick(e.getServer());
+        TrainingService.tick(e.getServer());
+        KageService.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -223,6 +242,8 @@ public class Events {
         SkillService.apply(p);
         MissionService.tick(p);
         VillageService.tick(p);
+        ContractService.tick(p);
+        KageService.second(p);
         // медик понемногу лечится
         PlayerData d = PlayerData.get(p);
         if (d.created && d.spec == 0 && p.tickCount % 100 == 0) p.heal(1.0f);
@@ -267,7 +288,10 @@ public class Events {
             Doujutsu.onKill(p);
             BeastService.onKill(p, e.getEntity());
             PactService.onKill(p, e.getEntity(), e.getSource().getEntity());
-            if (e.getEntity() instanceof Enemy) ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
+            if (e.getEntity() instanceof Enemy) {
+                ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
+                ContractService.onMonster(p);
+            }
         }
         if (e.getEntity() instanceof ServerPlayer dead) {
             ChakraService.forget(dead.getUUID());

@@ -73,6 +73,10 @@ public final class ClientSetup {
         for (int i = 0; i < SLOTS.length; ++i) {
             while (SLOTS[i].consumeClick()) send(0, i);
         }
+        if (ClientState.openQuiz) {
+            ClientState.openQuiz = false;
+            if (!(Minecraft.getInstance().screen instanceof ExamScreen)) Minecraft.getInstance().setScreen(new ExamScreen());
+        }
         if (ClientState.openCreator && Minecraft.getInstance().screen == null) {
             ClientState.openCreator = false;
             Minecraft.getInstance().setScreen(new CreatorScreen());
@@ -180,6 +184,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.RAID_BOSS.get(), RaidRenderer::boss);
         e.registerEntityRenderer(Oath.RAID_MINION.get(), RaidRenderer::minion);
         e.registerEntityRenderer(Oath.WAR_NINJA.get(), WarRenderer::new);
+        e.registerEntityRenderer(Oath.EXAM_NINJA.get(), WarRenderer::new);
+        e.registerEntityRenderer(Oath.TARGET_POST.get(), TargetPostRenderer::new);
         e.registerEntityRenderer(Oath.PACT.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.PACT_CHAMPION.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);

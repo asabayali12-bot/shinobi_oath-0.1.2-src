@@ -25,6 +25,13 @@ public class PlayerData {
     public String name = "";
     public int ninjaXp, practice;
     public int stamina = 100;
+    /** Номер ранга в Rank. */
+    public int rankIndex;
+    /** Ступени тренировок, выполненные миссии по классам D–S и пройденные испытания (биты по рангу). */
+    public int[] drills = new int[4], contracts = new int[5];
+    public int trials;
+    /** Взятая миссия (-1 — нет), её шаг, счётчик, точка назначения и место выдачи. */
+    public int contract = -1, contractStep, contractCount, contractX, contractZ, homeX, homeZ;
     /** Сколько раз побеждён каждый легендарный босс. */
     public int[] bossKills = new int[dev.shinobioath.raid.BossKind.values().length];
     /** Репутация у пяти деревень, -100..100. */
@@ -73,6 +80,17 @@ public class PlayerData {
         d.clan = t.getString("clan");
         d.name = t.getString("name");
         d.ninjaXp = t.getInt("ninjaXp");
+        d.rankIndex = t.contains("rank") ? t.getInt("rank") : Rank.legacy(d.ninjaXp).ordinal();
+        copy(t.getIntArray("drills"), d.drills);
+        copy(t.getIntArray("contracts"), d.contracts);
+        d.trials = t.getInt("trials");
+        d.contract = t.contains("contract") ? t.getInt("contract") : -1;
+        d.contractStep = t.getInt("contractStep");
+        d.contractCount = t.getInt("contractCount");
+        d.contractX = t.getInt("contractX");
+        d.contractZ = t.getInt("contractZ");
+        d.homeX = t.getInt("homeX");
+        d.homeZ = t.getInt("homeZ");
         copy(t.getIntArray("uses"), d.uses);
         copy(t.getIntArray("upgrades"), d.upgrades);
         d.dojutsu = t.contains("dojutsu") ? t.getInt("dojutsu") : -1;
@@ -140,6 +158,17 @@ public class PlayerData {
         t.putString("clan", clan);
         t.putString("name", name);
         t.putInt("ninjaXp", ninjaXp);
+        t.putInt("rank", rankIndex);
+        t.putIntArray("drills", drills.clone());
+        t.putIntArray("contracts", contracts.clone());
+        t.putInt("trials", trials);
+        t.putInt("contract", contract);
+        t.putInt("contractStep", contractStep);
+        t.putInt("contractCount", contractCount);
+        t.putInt("contractX", contractX);
+        t.putInt("contractZ", contractZ);
+        t.putInt("homeX", homeX);
+        t.putInt("homeZ", homeZ);
         t.putIntArray("uses", uses.clone());
         t.putIntArray("upgrades", upgrades.clone());
         t.putInt("dojutsu", dojutsu);
@@ -249,15 +278,17 @@ public class PlayerData {
 
     public int clanRank() { return (Skill.CLAN_1.owned(skills) ? 1 : 0) + (Skill.CLAN_2.owned(skills) ? 1 : 0); }
 
-    public Rank rank() { return Rank.of(ninjaXp); }
+    public Rank rank() { return Rank.of(rankIndex); }
+
+    public void setRank(Rank rank) { rankIndex = rank.ordinal(); }
 
     /** Контроль чакры 0–100: растёт с рангом и практикой, удешевляет техники. */
-    public int chakraControl() { return Math.min(100, rank().ordinal() * 10 + practice / 5); }
+    public int chakraControl() { return Math.min(100, (int) (rank().power * 10) + practice / 5); }
 
-    public int maxStamina() { return 100 + rank().ordinal() * 20; }
+    public int maxStamina() { return 100 + (int) (rank().power * 20); }
 
     public int maxChakra() {
-        return 100 + rank().ordinal() * 25 + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
+        return 100 + (int) (rank().power * 25) + (Skill.CHAKRA_1.owned(skills) ? 25 : 0) + (Skill.CHAKRA_3.owned(skills) ? 50 : 0)
                 + (clan.equals("ember") ? 100 + clanRank() * 25 : 0) + (int) (clanData().chakra * clanScale())
                 + (created && spec == 3 ? 40 : 0);
     }
@@ -270,7 +301,7 @@ public class PlayerData {
 
     public int jutsuCost(int base) {
         int percent = 100 - (Skill.JUTSU_1.owned(skills) ? 10 : 0) - (Skill.JUTSU_3.owned(skills) ? 15 : 0)
-                - chakraControl() / 4;
+                - chakraControl() / 4 - (rank() == Rank.SPECIAL_JONIN || rank().ordinal() > Rank.SPECIAL_JONIN.ordinal() ? 10 : 0);
         return base * percent / 100;
     }
 

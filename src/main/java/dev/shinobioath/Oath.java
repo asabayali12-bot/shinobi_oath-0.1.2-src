@@ -108,6 +108,16 @@ public class Oath {
     public static final RegistryObject<EntityType<dev.shinobioath.war.WarNinja>> WAR_NINJA = ENTITIES.register("war_ninja",
             () -> EntityType.Builder.<dev.shinobioath.war.WarNinja>of(dev.shinobioath.war.WarNinja::new, MobCategory.MISC)
                     .sized(0.6f, 1.95f).clientTrackingRange(8).build("war_ninja"));
+    public static final RegistryObject<EntityType<dev.shinobioath.rank.ExamNinja>> EXAM_NINJA = ENTITIES.register("exam_ninja",
+            () -> EntityType.Builder.<dev.shinobioath.rank.ExamNinja>of(dev.shinobioath.rank.ExamNinja::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f).clientTrackingRange(8).build("exam_ninja"));
+    public static final RegistryObject<EntityType<dev.shinobioath.rank.TargetPost>> TARGET_POST = ENTITIES.register("target_post",
+            () -> EntityType.Builder.<dev.shinobioath.rank.TargetPost>of(dev.shinobioath.rank.TargetPost::new, MobCategory.MISC)
+                    .sized(0.7f, 1.8f).clientTrackingRange(8).build("target_post"));
+    public static final RegistryObject<Item> ANBU_MASK = ITEMS.register("anbu_mask",
+            () -> new ArmorItem(RankArmor.ANBU, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> KAGE_MANTLE = ITEMS.register("kage_mantle",
+            () -> new ArmorItem(RankArmor.KAGE, ArmorItem.Type.CHESTPLATE, new Item.Properties().fireResistant()));
     /** Урон и скорость реликвий по порядку боссов. */
     private static final float[][] RELIC_STATS = {{6, -2.8f}, {3, -2.0f}, {4, -2.6f}, {3, -1.8f}, {3, -1.8f},
             {2, -1.4f}, {4, -2.4f}, {4, -2.2f}, {8, -3.2f}, {7, -2.6f}};
@@ -130,7 +140,7 @@ public class Oath {
     private void creativeTab(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(FATE_SCROLL);
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
-            for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, SEALING_SCROLL, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
+            for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, SEALING_SCROLL, HEADBAND, VEST, SANDALS, CHAKRA_PILL, ANBU_MASK, KAGE_MANTLE)) e.accept(item);
             for (var item : PROPS) e.accept(item);
             for (var item : RELICS) e.accept(item);
         }
@@ -152,6 +162,8 @@ public class Oath {
         e.put(RAID_BOSS.get(), dev.shinobioath.raid.RaidBoss.attributes().build());
         e.put(RAID_MINION.get(), dev.shinobioath.raid.RaidMinion.attributes().build());
         e.put(WAR_NINJA.get(), dev.shinobioath.war.WarNinja.attributes().build());
+        e.put(EXAM_NINJA.get(), dev.shinobioath.rank.ExamNinja.attributes().build());
+        e.put(TARGET_POST.get(), dev.shinobioath.rank.TargetPost.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

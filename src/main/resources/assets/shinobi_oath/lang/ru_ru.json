@@ -54,5 +54,9 @@
  "item.shinobi_oath.relic_leviathan": "Сердце Левиафана",
  "entity.shinobi_oath.raid_boss": "Легендарный босс",
  "entity.shinobi_oath.raid_minion": "Помощник босса",
- "entity.shinobi_oath.war_ninja": "Боец войны"
+ "entity.shinobi_oath.war_ninja": "Боец войны",
+ "item.shinobi_oath.anbu_mask": "Маска АНБУ",
+ "item.shinobi_oath.kage_mantle": "Мантия Каге",
+ "entity.shinobi_oath.exam_ninja": "Боец испытания",
+ "entity.shinobi_oath.target_post": "Мишень"
 }

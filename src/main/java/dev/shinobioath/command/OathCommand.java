@@ -33,6 +33,8 @@ public final class OathCommand {
                 .then(action("shield", StormEye::toggleShield))
                 .then(Commands.literal("xp").requires(s -> s.hasPermission(2))
                         .then(number("amount", 1, 10000, dev.shinobioath.ability.ChakraService::addXp)))
+                .then(Commands.literal("rank").requires(s -> s.hasPermission(2))
+                        .then(number("number", 0, 6, (p, n) -> dev.shinobioath.rank.ExamService.promote(p, dev.shinobioath.data.Rank.of(n)))))
                 .then(Commands.literal("reroll").requires(s -> s.hasPermission(2)).executes(c -> run(c, SkillService::roll)))
                 .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                         .then(action("warden", p -> Oath.WARDEN.get().spawn(p.serverLevel(), p.blockPosition().above(), MobSpawnType.COMMAND)))

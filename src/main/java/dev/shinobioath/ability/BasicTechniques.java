@@ -40,8 +40,8 @@ final class BasicTechniques {
             var beast = EntityType.WOLF.spawn(p.serverLevel(), p.blockPosition(), MobSpawnType.MOB_SUMMONED);
             if (beast == null) return false;
             beast.tame(p);
-            beast.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0 + d.rank().ordinal() * 10);
-            beast.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(6.0 + d.rank().ordinal() * 2);
+            beast.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0 + d.rank().power * 10);
+            beast.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(6.0 + d.rank().power * 2);
             beast.setHealth(beast.getMaxHealth());
             beast.setCustomName(Component.literal("Призывной зверь"));
             beast.getPersistentData().putLong(ClanAbility.EXPIRES, p.serverLevel().getGameTime() + 1200L);
@@ -56,7 +56,7 @@ final class BasicTechniques {
                 return false;
             }
             if (ability == 12) {
-                t.hurt(p.damageSources().playerAttack(p), (8.0f + d.rank().ordinal() * 2) * (d.created && d.style == 0 ? 1.25f : 1.0f));
+                t.hurt(p.damageSources().playerAttack(p), (8.0f + d.rank().power * 2) * (d.created && d.style == 0 ? 1.25f : 1.0f));
                 t.setDeltaMovement(t.getDeltaMovement().add(0.0, 0.7, 0.0));
                 t.hurtMarked = true;
                 p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, t.getX(), t.getY() + 1.0, t.getZ(), 6, 0.4, 0.4, 0.4, 0.0);

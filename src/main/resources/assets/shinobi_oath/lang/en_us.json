@@ -54,5 +54,9 @@
  "item.shinobi_oath.relic_leviathan": "Leviathan Heart",
  "entity.shinobi_oath.raid_boss": "Legendary Boss",
  "entity.shinobi_oath.raid_minion": "Boss Minion",
- "entity.shinobi_oath.war_ninja": "War Shinobi"
+ "entity.shinobi_oath.war_ninja": "War Shinobi",
+ "item.shinobi_oath.anbu_mask": "ANBU Mask",
+ "item.shinobi_oath.kage_mantle": "Kage Mantle",
+ "entity.shinobi_oath.exam_ninja": "Trial Shinobi",
+ "entity.shinobi_oath.target_post": "Target Post"
 }

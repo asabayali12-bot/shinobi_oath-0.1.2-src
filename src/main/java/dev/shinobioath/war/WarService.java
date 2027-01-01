@@ -6,6 +6,7 @@ import dev.shinobioath.character.Choices;
 import dev.shinobioath.data.PlayerData;
 import dev.shinobioath.data.Rank;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.rank.KageService;
 import dev.shinobioath.village.VillageData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -172,7 +173,7 @@ public final class WarService {
         WarData data = WarData.get(server);
         main = new Battle(data, kind, at, own, enemy);
         main.waves = 3;
-        army(server, data, main, 0, 4, 0);
+        army(server, data, main, 0, 4, KageService.level(server, own, KageService.Upgrade.GUARD));
         wave(server, data, main);
         open(server, main, Faction.title(enemy) + " идёт на приступ! Держите центр.");
         return main;
@@ -717,11 +718,14 @@ public final class WarService {
         WarData data = WarData.get(p.server);
         int own = village(d);
         if (!d.created || !Faction.village(other) || other == own) return;
-        if (data.relation(own, other) != WarData.NEUTRAL) say(p, "Союз предлагают только нейтральной деревне");
-        else if (d.reputation[other] < ALLY_REPUTATION) say(p, "Нужна репутация " + ALLY_REPUTATION + " у деревни " + Faction.title(other));
-        else if (d.jp < ALLY_JP) say(p, "Дары для союза стоят " + ALLY_JP + " JP");
+        boolean kage = KageService.holds(p);
+        if (!KageService.mayDecide(p, own)) {
+            // решает Каге
+        } else if (data.relation(own, other) != WarData.NEUTRAL) say(p, "Союз предлагают только нейтральной деревне");
+        else if (!kage && d.reputation[other] < ALLY_REPUTATION) say(p, "Нужна репутация " + ALLY_REPUTATION + " у деревни " + Faction.title(other));
+        else if (d.jp < ALLY_JP && !KageService.pay(p, ALLY_JP)) say(p, "Дары для союза стоят " + ALLY_JP + " JP");
         else {
-            d.jp -= ALLY_JP;
+            if (d.jp >= ALLY_JP) d.jp -= ALLY_JP;
             d.save(p);
             data.setRelation(own, other, WarData.ALLY);
             announce(p.server, "§aСоюз заключён: " + Faction.title(own) + " и " + Faction.title(other));
@@ -734,7 +738,9 @@ public final class WarService {
         WarData data = WarData.get(p.server);
         int own = village(d);
         if (!d.created || !Faction.village(other) || other == own) return;
-        if (data.relation(own, other) == WarData.WAR) say(p, "Война уже идёт");
+        if (!KageService.mayDecide(p, own)) {
+            // решает Каге
+        } else if (data.relation(own, other) == WarData.WAR) say(p, "Война уже идёт");
         else if (d.rank().ordinal() < Rank.CHUNIN.ordinal()) say(p, "Объявить войну может шиноби ранга Чунин и выше");
         else {
             reputation(d, other, -20);
@@ -750,7 +756,9 @@ public final class WarService {
         WarData data = WarData.get(p.server);
         int own = village(d);
         if (!d.created || !Faction.village(other) || other == own) return;
-        if (data.relation(own, other) == WarData.NEUTRAL) say(p, "Войны и союза нет");
+        if (!KageService.mayDecide(p, own)) {
+            // решает Каге
+        } else if (data.relation(own, other) == WarData.NEUTRAL) say(p, "Войны и союза нет");
         else if (data.relation(own, other) == WarData.WAR) {
             if (d.jp < PEACE_JP) say(p, "Мирные дары стоят " + PEACE_JP + " JP");
             else {

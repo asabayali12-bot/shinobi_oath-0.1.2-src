@@ -33,7 +33,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.Comparator;
 
 /** Солдат войны деревень. Живёт только пока идёт сражение, в мире не сохраняется. */
-public class WarNinja extends PathfinderMob implements GeoEntity {
+public class WarNinja extends PathfinderMob implements GeoEntity, dev.shinobioath.rank.Uniformed {
     private static final EntityDataAccessor<Integer> FACTION = SynchedEntityData.defineId(WarNinja.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(WarNinja.class, EntityDataSerializers.INT);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -68,8 +68,10 @@ public class WarNinja extends PathfinderMob implements GeoEntity {
         entityData.set(ROLE, role.ordinal());
     }
 
+    @Override
     public int faction() { return entityData.get(FACTION); }
 
+    @Override
     public Role role() { return Role.of(entityData.get(ROLE)); }
 
     public int side() { return side; }

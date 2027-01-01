@@ -73,6 +73,13 @@ import dev.shinobioath.war.WarData;
 import dev.shinobioath.war.WarNinja;
 import dev.shinobioath.war.WarService;
 
+import dev.shinobioath.rank.ContractService;
+import dev.shinobioath.rank.ExamNinja;
+import dev.shinobioath.rank.ExamService;
+import dev.shinobioath.rank.KageData;
+import dev.shinobioath.rank.KageService;
+import dev.shinobioath.rank.TargetPost;
+import dev.shinobioath.rank.TrainingService;
 import java.util.UUID;
 
 /** Проходит все миссии на сервере. В готовый jar не попадает. */
@@ -308,11 +315,13 @@ public class MissionTests {
         helper.assertTrue(d.learned(12) && !d.learned(13) && !d.learned(15), "locked techniques");
         int max = d.maxChakra();
         ChakraService.addXp(p, 100);
+        helper.assertTrue(PlayerData.get(p).rank() == Rank.ACADEMY, "experience alone must not promote");
+        dev.shinobioath.rank.ExamService.promote(p, Rank.GENIN);
         d = PlayerData.get(p);
         helper.assertTrue(d.rank() == Rank.GENIN && d.maxChakra() == max + 25 && d.learned(13), "genin");
-        ChakraService.addXp(p, 1100);
+        dev.shinobioath.rank.ExamService.promote(p, Rank.JONIN);
         d = PlayerData.get(p);
-        helper.assertTrue(d.rank() == Rank.JONIN && d.chakraControl() == 30 && d.jutsuCost(100) == 93, "jonin " + d.jutsuCost(100));
+        helper.assertTrue(d.rank() == Rank.JONIN && d.chakraControl() == 30 && d.jutsuCost(100) == 83, "jonin " + d.jutsuCost(100));
 
         // концентрация восстанавливает в пять раз быстрее
         d.chakra = 0;
@@ -370,6 +379,7 @@ public class MissionTests {
             p.teleportTo(level, center.x, center.y, center.z, -90.0f, 5.0f);
             d = PlayerData.get(p);
             d.ninjaXp = 3000;
+            d.setRank(Rank.KAGE);
             d.chakra = 500;
             d.stamina = 500;
             d.slots[0] = Technique.BASE + technique.ordinal();
@@ -426,7 +436,7 @@ public class MissionTests {
         d.save(p);
         Doujutsu.improve(p, EyeKind.AMBER.ordinal());
         helper.assertTrue(PlayerData.get(p).eyeStages[0] == 0, "awakened without rank");
-        ChakraService.addXp(p, 100);
+        dev.shinobioath.rank.ExamService.promote(p, Rank.GENIN);
         Doujutsu.improve(p, EyeKind.AMBER.ordinal());
         d = PlayerData.get(p);
         helper.assertTrue(d.eyeStages[0] == 1 && d.dojutsu == 0 && d.learned(EyeAbility.BASE) && !d.learned(EyeAbility.BASE + 1), "awakening");
@@ -458,6 +468,7 @@ public class MissionTests {
             d.dojutsu = ability.eye.ordinal();
             d.eyeStages[d.dojutsu] = ability.eye.stages.length;
             d.ninjaXp = 3000;
+            d.setRank(Rank.KAGE);
             d.chakra = 500;
             d.slots[0] = ability.number();
             d.save(p);
@@ -486,6 +497,7 @@ public class MissionTests {
         TransformService.unlock(p, Form.SAGE.ordinal());
         helper.assertTrue(PlayerData.get(p).forms == 0, "unlocked without rank");
         d.ninjaXp = 3000;
+            d.setRank(Rank.KAGE);
         d.eyeStages[EyeKind.AMBER.ordinal()] = 5;
         d.save(p);
         TransformService.unlock(p, Form.DRAGON.ordinal());
@@ -565,6 +577,7 @@ public class MissionTests {
             PlayerData d = PlayerData.get(p);
             helper.assertTrue(BeastService.huntBlocked(d, BeastKind.ASH) != null, "hunt without rank");
             d.ninjaXp = 3000;
+            d.setRank(Rank.KAGE);
             d.jp = 100;
             d.save(p);
             helper.assertTrue(BeastService.huntBlocked(d, BeastKind.VOID) != null, "ten tails without the nine");
@@ -634,6 +647,7 @@ public class MissionTests {
             helper.assertTrue(PlayerData.get(p).pacts == 0, "signed without rank");
             d = PlayerData.get(p);
             d.ninjaXp = 3000;
+            d.setRank(Rank.KAGE);
             d.chakra = 500;
             d.save(p);
             PactService.sign(p, 0);
@@ -921,6 +935,7 @@ public class MissionTests {
     private static void kage(ServerPlayer p) {
         PlayerData d = PlayerData.get(p);
         d.ninjaXp = Rank.KAGE.xp;
+        d.setRank(Rank.KAGE);
         d.chakra = d.maxChakra();
         d.save(p);
     }
@@ -1022,6 +1037,7 @@ public class MissionTests {
             helper.assertTrue(RaidService.of(b) == null, "academy student must not join");
             PlayerData d = PlayerData.get(b);
             d.ninjaXp = Rank.GENIN.xp;
+            d.setRank(Rank.GENIN);
             d.save(b);
             RaidService.start(a);
             helper.assertTrue(!RaidService.of(a).started, "started alone");
@@ -1103,6 +1119,7 @@ public class MissionTests {
         WarData data = WarData.get(level.getServer());
         data.conflicts = false;
         data.story = 0;
+        vacate(level.getServer());
         for (int a = 0; a < Faction.VILLAGES; a++) for (int b = 0; b < Faction.VILLAGES; b++) data.setRelation(a, b, WarData.NEUTRAL);
         var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
         for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
@@ -1111,6 +1128,7 @@ public class MissionTests {
         d.created = true;
         d.village = 0;
         d.ninjaXp = Rank.CHUNIN.xp;
+        d.setRank(Rank.CHUNIN);
         d.jp = 500;
         d.save(p);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100000, 4));
@@ -1274,6 +1292,323 @@ public class MissionTests {
             helper.assertTrue(PlayerData.get(p).jp >= jp[0] + 500, "no war reward");
             helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.KATANA.get())) || p.getInventory().items.stream().anyMatch(x -> x.is(Oath.KATANA.get())), "no blade");
             WarService.reset();
+        });
+        seq.thenSucceed();
+    }
+
+    private static void vacate(net.minecraft.server.MinecraftServer server) {
+        KageData data = KageData.get(server);
+        for (KageData.Seat seat : data.seats) {
+            seat.holder = null;
+            seat.name = "";
+            seat.treasury = 0;
+            java.util.Arrays.fill(seat.upgrades, 0);
+        }
+        data.setDirty();
+    }
+
+    /** Шиноби первой деревни на тренировочной площадке. */
+    private static ServerPlayer trainee(GameTestHelper helper) {
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+        ServerPlayer p = player(helper);
+        PlayerData d = PlayerData.get(p);
+        d.created = true;
+        d.village = 0;
+        d.save(p);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100000, 4));
+        return p;
+    }
+
+    private static void slay(ServerPlayer p, net.minecraft.world.entity.LivingEntity e) {
+        for (int i = 0; i < 40 && e.isAlive(); i++) {
+            e.invulnerableTime = 0;
+            e.hurt(p.damageSources().playerAttack(p), 1000.0f);
+        }
+    }
+
+    /** Один шаг «идеального ученика» на текущем этапе экзамена. */
+    private static void solve(ServerPlayer p) {
+        ExamService.Session s = ExamService.of(p);
+        if (s == null) return;
+        switch (s.step().stage()) {
+            case QUIZ -> ExamService.answer(p, s.answer);
+            case TARGETS -> {
+                for (TargetPost post : new java.util.ArrayList<>(s.posts)) {
+                    var shuriken = new dev.shinobioath.item.ThrownShuriken(p, p.serverLevel());
+                    post.invulnerableTime = 0;
+                    post.hurt(p.damageSources().thrown(shuriken, p), 2.0f);
+                }
+            }
+            case STEALTH -> {
+                Vec3 goal = dev.shinobioath.rank.ExamGround.at(s.slot, 0, -17);
+                p.teleportTo(goal.x, goal.y, goal.z);
+            }
+            default -> {
+                for (ExamNinja foe : new java.util.ArrayList<>(s.foes)) if (foe.isAlive()) slay(p, foe);
+            }
+        }
+    }
+
+    /** Четыре тренировки и миссии D и B. */
+    @GameTest(template = "empty", batch = "rank_training", timeoutTicks = 900)
+    public static void rankTrainingAndContracts(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var level = helper.getLevel();
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
+        var seq = helper.startSequence();
+        seq.thenIdle(20).thenExecute(() -> {
+            helper.assertTrue(TrainingService.start(p, TrainingService.Drill.THROW.ordinal()), "throw drill refused");
+            helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.SHURIKEN.get())), "no shuriken");
+        });
+        var hits = new int[1];
+        seq.thenWaitUntil(() -> {
+            var session = TrainingService.of(p);
+            if (session != null) {
+                for (TargetPost post : level.getEntitiesOfClass(TargetPost.class, p.getBoundingBox().inflate(24.0))) {
+                    var shuriken = new dev.shinobioath.item.ThrownShuriken(p, level);
+                    post.invulnerableTime = 0;
+                    post.hurt(p.damageSources().thrown(shuriken, p), 2.0f);
+                    hits[0]++;
+                    break;
+                }
+            }
+            helper.assertTrue(TrainingService.of(p) == null, "hitting targets, " + hits[0]);
+        });
+        seq.thenExecute(() -> {
+            helper.assertTrue(PlayerData.get(p).drills[0] == 1, "throw drill not counted");
+            TrainingService.start(p, TrainingService.Drill.TAIJUTSU.ordinal());
+        });
+        seq.thenWaitUntil(() -> {
+            if (TrainingService.of(p) != null && level.getGameTime() % 7 == 0) {
+                for (TargetPost post : level.getEntitiesOfClass(TargetPost.class, p.getBoundingBox().inflate(24.0))) {
+                    post.hurt(p.damageSources().playerAttack(p), 1.0f);
+                }
+            }
+            helper.assertTrue(TrainingService.of(p) == null, "punching");
+        });
+        seq.thenExecute(() -> {
+            helper.assertTrue(PlayerData.get(p).drills[1] == 1, "taijutsu drill not counted");
+            TrainingService.start(p, TrainingService.Drill.RUN.ordinal());
+        });
+        seq.thenWaitUntil(() -> {
+            var session = TrainingService.of(p);
+            if (session != null && session.progress < session.points.size()) {
+                Vec3 next = session.points.get(session.progress);
+                p.teleportTo(next.x, next.y, next.z);
+            }
+            helper.assertTrue(TrainingService.of(p) == null, "running");
+        });
+        seq.thenExecute(() -> {
+            helper.assertTrue(PlayerData.get(p).drills[3] == 1, "run drill not counted");
+            p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            p.setOnGround(true);
+            TrainingService.start(p, TrainingService.Drill.CHAKRA.ordinal());
+            ChakraService.concentrate(p, true);
+            helper.assertTrue(ChakraService.concentrating(p), "cannot concentrate");
+        });
+        seq.thenWaitUntil(() -> helper.assertTrue(TrainingService.of(p) == null, "concentrating"));
+        seq.thenExecute(() -> {
+            PlayerData d = PlayerData.get(p);
+            helper.assertTrue(d.drills[2] == 1 && d.ninjaXp == 80, "chakra drill not counted " + d.drills[2] + " xp " + d.ninjaXp);
+            ChakraService.concentrate(p, false);
+
+            // миссия D: отнести свиток и вернуться
+            helper.assertTrue(!ContractService.take(p, ContractService.Contract.B.ordinal()), "B mission without rank");
+            helper.assertTrue(ContractService.take(p, ContractService.Contract.D.ordinal()), "D mission refused");
+            d = PlayerData.get(p);
+            p.teleportTo(d.contractX + 0.5, at.getY(), d.contractZ + 0.5);
+            ContractService.tick(p);
+            helper.assertTrue(PlayerData.get(p).contractStep == 1, "scroll not delivered");
+            p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ContractService.tick(p);
+            d = PlayerData.get(p);
+            helper.assertTrue(d.contract == -1 && d.contracts[0] == 1 && d.jp == ContractService.Contract.D.jp && d.reputation[0] == 1, "D mission not completed");
+
+            // миссия B: банда отступников
+            d.setRank(Rank.CHUNIN);
+            d.save(p);
+            helper.assertTrue(ContractService.take(p, ContractService.Contract.B.ordinal()), "B mission refused");
+            d = PlayerData.get(p);
+            d.contractX = at.getX();
+            d.contractZ = at.getZ();
+            d.save(p);
+            ContractService.tick(p);
+            var band = new java.util.ArrayList<>(ContractService.band(p));
+            helper.assertTrue(band.size() == ContractService.Contract.B.enemies(), "band of " + band.size());
+            band.forEach(n -> slay(p, n));
+            d = PlayerData.get(p);
+            helper.assertTrue(d.contract == -1 && d.contracts[2] == 1, "B mission not completed " + d.contractCount);
+        });
+        seq.thenSucceed();
+    }
+
+    /** Все шесть повышений: условия, испытание и экзамен каждого ранга. */
+    @GameTest(template = "empty", batch = "rank_exams", timeoutTicks = 6000)
+    public static void rankEveryExam(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var level = helper.getLevel();
+        for (int slot = 0; slot < 2; slot++) {
+            var c = dev.shinobioath.rank.ExamGround.center(slot);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setChunkForced((c.getX() >> 4) + x, (c.getZ() >> 4) + z, true);
+        }
+        var home = p.position();
+        var seq = helper.startSequence();
+        seq.thenIdle(20).thenExecute(() -> helper.assertTrue(!ExamService.start(p, true), "trial without requirements"));
+        for (Rank target : Rank.values()) {
+            if (target == Rank.ACADEMY) continue;
+            seq.thenExecute(() -> {
+                var plan = ExamService.plan(target);
+                PlayerData d = PlayerData.get(p);
+                d.ninjaXp = target.xp;
+                java.util.Arrays.fill(d.drills, plan.drill());
+                d.contracts[plan.contract().ordinal()] = plan.count();
+                d.reputation[0] = ExamService.KAGE_REPUTATION;
+                d.save(p);
+                helper.assertTrue(!ExamService.start(p, false), "exam before trial: " + target);
+                helper.assertTrue(ExamService.start(p, true), "trial refused: " + target);
+            });
+            seq.thenWaitUntil(() -> {
+                solve(p);
+                helper.assertTrue(ExamService.of(p) == null, "trial " + target);
+            });
+            seq.thenExecute(() -> {
+                helper.assertTrue(ExamService.trialPassed(PlayerData.get(p), target), "trial not passed: " + target);
+                helper.assertTrue(p.position().distanceTo(home) < 3, "not returned after trial: " + target);
+                helper.assertTrue(ExamService.start(p, false), "exam refused: " + target);
+            });
+            seq.thenWaitUntil(() -> {
+                solve(p);
+                helper.assertTrue(ExamService.of(p) == null, "exam " + target);
+            });
+            seq.thenExecute(() -> helper.assertTrue(PlayerData.get(p).rank() == target, "not promoted to " + target));
+        }
+        seq.thenExecute(() -> {
+            helper.assertTrue(p.getInventory().items.stream().anyMatch(x -> x.is(Oath.ANBU_MASK.get())), "no mask");
+            helper.assertTrue(p.getInventory().items.stream().anyMatch(x -> x.is(Oath.KAGE_MANTLE.get())), "no mantle");
+        });
+        seq.thenSucceed();
+    }
+
+    /** Провалы: неверные ответы, часовой, гибель на площадке, отказ. */
+    @GameTest(template = "empty", batch = "rank_fail", timeoutTicks = 600)
+    public static void rankExamFailures(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var level = helper.getLevel();
+        var c = dev.shinobioath.rank.ExamGround.center(0);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setChunkForced((c.getX() >> 4) + x, (c.getZ() >> 4) + z, true);
+        var home = p.position();
+        PlayerData d = PlayerData.get(p);
+        d.setRank(Rank.GENIN);
+        d.ninjaXp = Rank.CHUNIN.xp;
+        java.util.Arrays.fill(d.drills, 2);
+        d.contracts[1] = 2;
+        d.trials = 1 << Rank.CHUNIN.ordinal();
+        d.save(p);
+        var seq = helper.startSequence();
+        seq.thenIdle(20).thenExecute(() -> {
+            helper.assertTrue(ExamService.start(p, false), "exam refused");
+            for (int i = 0; i < 2; i++) ExamService.answer(p, (ExamService.of(p).answer + 1) % 4);
+            while (ExamService.of(p) != null) ExamService.answer(p, ExamService.of(p).answer);
+            helper.assertTrue(PlayerData.get(p).rank() == Rank.GENIN, "promoted with two mistakes");
+
+            // одна ошибка прощается, дальше — проникновение
+            ExamService.start(p, false);
+            ExamService.answer(p, (ExamService.of(p).answer + 1) % 4);
+            while (ExamService.of(p) != null && ExamService.of(p).step().stage() == ExamService.Stage.QUIZ) ExamService.answer(p, ExamService.of(p).answer);
+            helper.assertTrue(ExamService.of(p) != null && ExamService.of(p).step().stage() == ExamService.Stage.STEALTH, "no stealth stage");
+            helper.assertTrue(p.position().distanceTo(home) > 1000, "not on the exam ground");
+        });
+        seq.thenIdle(15).thenExecute(() -> {
+            var sentry = ExamService.of(p).foes.get(0);
+            p.teleportTo(sentry.getX() + 1.0, sentry.getY(), sentry.getZ());
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(ExamService.of(p) == null && p.position().distanceTo(home) < 3, "sentry missed the intruder");
+            ExamService.start(p, false);
+            while (ExamService.of(p).step().stage() == ExamService.Stage.QUIZ) ExamService.answer(p, ExamService.of(p).answer);
+        });
+        seq.thenIdle(5).thenExecute(() -> {
+            p.removeAllEffects();
+            p.invulnerableTime = 0;
+            p.hurt(p.damageSources().generic(), 100000.0f);
+            helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth(), "death on the exam ground was real");
+            helper.assertTrue(ExamService.of(p) == null && p.position().distanceTo(home) < 3, "exam not failed on death");
+            ExamService.start(p, false);
+            ExamService.cancel(p);
+            helper.assertTrue(ExamService.of(p) == null && PlayerData.get(p).rank() == Rank.GENIN, "cancel failed");
+        });
+        seq.thenSucceed();
+    }
+
+    /** Пост Каге: занять, казна, улучшения, дипломатия, передача. */
+    @GameTest(template = "empty", batch = "rank_kage", timeoutTicks = 400)
+    public static void kageOffice(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper), q = trainee(helper);
+        var server = helper.getLevel().getServer();
+        vacate(server);
+        WarService.reset();
+        WarData war = WarData.get(server);
+        war.conflicts = false;
+        for (int a = 0; a < Faction.VILLAGES; a++) for (int b = 0; b < Faction.VILLAGES; b++) war.setRelation(a, b, WarData.NEUTRAL);
+        var seq = helper.startSequence();
+        seq.thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(!KageService.claim(p), "claimed without rank");
+            for (ServerPlayer x : new ServerPlayer[]{p, q}) {
+                PlayerData d = PlayerData.get(x);
+                d.setRank(Rank.KAGE);
+                d.chakra = d.maxChakra();
+                d.save(x);
+            }
+            helper.assertTrue(!KageService.claim(p), "claimed without reputation");
+            for (ServerPlayer x : new ServerPlayer[]{p, q}) {
+                PlayerData d = PlayerData.get(x);
+                d.reputation[0] = ExamService.KAGE_REPUTATION;
+                d.jp = 300;
+                d.save(x);
+            }
+            helper.assertTrue(KageService.claim(p) && KageService.holds(p), "claim failed");
+            helper.assertTrue(!KageService.claim(q), "two Kage in one village");
+            helper.assertTrue(p.getDisplayName().getString().contains("[Каге]"), "no title: " + p.getDisplayName().getString());
+
+            // посторонний не решает, Каге решает; дары можно взять из казны
+            WarService.declare(q, 1);
+            helper.assertTrue(war.relation(0, 1) == WarData.NEUTRAL, "villager declared war over the Kage");
+            WarService.declare(p, 1);
+            helper.assertTrue(war.relation(0, 1) == WarData.WAR, "Kage could not declare war");
+            KageService.donate(p);
+            var seat = KageData.get(server).seats[0];
+            helper.assertTrue(seat.treasury == 100 && PlayerData.get(p).jp == 200, "donation lost");
+            KageService.upgrade(p, 0);
+            helper.assertTrue(seat.upgrades[0] == 0, "built without money");
+            seat.treasury = 1000;
+            KageService.upgrade(q, 0);
+            helper.assertTrue(seat.upgrades[0] == 0, "villager spent the treasury");
+            KageService.upgrade(p, 0);
+            KageService.upgrade(p, 2);
+            helper.assertTrue(seat.upgrades[0] == 1 && seat.upgrades[2] == 1 && seat.treasury == 600, "upgrades " + seat.treasury);
+            int xp = PlayerData.get(q).ninjaXp;
+            ChakraService.addXp(q, 100);
+            helper.assertTrue(PlayerData.get(q).ninjaXp == xp + 110, "academy bonus");
+            int jp = PlayerData.get(q).jp;
+            KageService.reward(p);
+            helper.assertTrue(PlayerData.get(q).jp == jp + KageService.REWARD_JP && seat.treasury == 500, "no reward");
+            KageService.income(server, 0);
+            helper.assertTrue(seat.treasury >= 500 + KageService.INCOME, "no income");
+
+            Battle battle = WarService.defense(server, p.blockPosition(), 0, Faction.ROGUES);
+            helper.assertTrue(battle.army.stream().anyMatch(w -> w.side() == 0 && w.role() == Role.JONIN), "no guard captain");
+            WarService.reset();
+
+            int index = KageService.successors(p).indexOf(q);
+            helper.assertTrue(index >= 0, "no successor");
+            KageService.transfer(p, index);
+            helper.assertTrue(KageService.holds(q) && !KageService.holds(p), "not transferred");
+            KageService.resign(q);
+            helper.assertTrue(KageData.get(server).seats[0].holder == null, "not resigned");
+            vacate(server);
         });
         seq.thenSucceed();
     }

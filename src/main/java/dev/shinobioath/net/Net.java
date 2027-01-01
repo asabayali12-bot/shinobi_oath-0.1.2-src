@@ -5,6 +5,10 @@ import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.raid.RaidService;
 import dev.shinobioath.war.WarService;
+import dev.shinobioath.rank.ContractService;
+import dev.shinobioath.rank.ExamService;
+import dev.shinobioath.rank.KageService;
+import dev.shinobioath.rank.TrainingService;
 import dev.shinobioath.data.PlayerData;
 import java.util.UUID;
 import dev.shinobioath.skill.SkillService;
@@ -30,7 +34,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "19";
+    private static final String V = "20";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -97,6 +101,7 @@ public final class Net {
                     else if (msg.kind() == 57) WarService.toggle(p);
                     else if (msg.kind() == 58) WarService.call(p, true);
                     else if (msg.kind() == 59) WarService.call(p, false);
+                    else if (msg.kind() >= 60 && msg.kind() < 80) ranks(p, msg.kind(), msg.value());
                     else if (msg.kind() == 19) PactService.sign(p, msg.value());
                     else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
                     else if (msg.kind() == 21) PactService.upgrade(p, msg.value());
@@ -110,6 +115,31 @@ public final class Net {
                     else if (msg.kind() == 8) TechniqueService.upgrade(p, msg.value());
                     else if (msg.kind() == 7) ChakraService.concentrate(p, msg.value() == 1);
                 }).add();
+    }
+
+    /** Меню ранга (60–69) и кабинет Каге (70–79). */
+    private static void ranks(ServerPlayer p, int kind, int value) {
+        switch (kind) {
+            case 61 -> TrainingService.start(p, value);
+            case 62 -> ContractService.take(p, value);
+            case 63 -> ContractService.abandon(p);
+            case 64 -> ExamService.start(p, true);
+            case 65 -> ExamService.start(p, false);
+            case 66 -> ExamService.answer(p, value);
+            case 67 -> {
+                ExamService.cancel(p);
+                TrainingService.stop(p);
+            }
+            case 71 -> KageService.claim(p);
+            case 72 -> KageService.resign(p);
+            case 73 -> KageService.upgrade(p, value);
+            case 74 -> KageService.reward(p);
+            case 75 -> KageService.transfer(p, value);
+            case 76 -> KageService.donate(p);
+            default -> {}
+        }
+        if (kind >= 70) KageService.panel(p);
+        else if (kind != 66) ExamService.panel(p);
     }
 
     private static void menu(ServerPlayer p, int value) {
