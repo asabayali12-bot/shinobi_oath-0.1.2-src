@@ -254,7 +254,7 @@ public final class ExamService {
                 }
             }
             case PROTECT -> {
-                s.student = spawn(p, s, ExamNinja.Mode.STUDENT, step.tier(), Role.MEDIC, "Подопечный", 0, 2, 3.0);
+                s.student = spawn(p, s, ExamNinja.Mode.STUDENT, step.tier(), Role.MEDIC, "Подопечный", 0, 8, 3.0);
                 wave(p, s, step);
             }
             case SURVIVE -> wave(p, s, step);
