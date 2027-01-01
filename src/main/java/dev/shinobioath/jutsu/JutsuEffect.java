@@ -27,7 +27,9 @@ public class JutsuEffect extends Entity {
     public static final int ORB = 0, SPARKS = 1, FIREBALL = 2, DRAGON = 3, BLADE = 4, WALL = 5, BOLT = 6, RING = 7, MIST = 8,
             SIGIL = 9, IMPACT = 10, AFTERIMAGE = 11, GUARD_RING = 12, FISTS = 13,
             EYE = 14, BEAM = 15, DOME = 16, GIANT = 17, CORONA = 18, METEOR = 19,
-            SLASH = 20, SHOCK = 21;
+            SLASH = 20, SHOCK = 21,
+            // зоны ударов боссов: круг, полоса, конус, безопасный круг, волна, луч, заряд
+            TELE_CIRCLE = 22, TELE_LINE = 23, TELE_CONE = 24, SAFE = 25, WAVE = 26, LASER = 27, SHOT = 28;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOLLOW = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(JutsuEffect.class, EntityDataSerializers.INT);
@@ -38,6 +40,8 @@ public class JutsuEffect extends Entity {
     private ServerPlayer owner;
     private float damage;
     public boolean slows;
+    /** Эффект без владельца-игрока: живёт свой срок сам. */
+    private boolean free;
     private final Set<Integer> struck = new HashSet<>();
 
     public JutsuEffect(EntityType<? extends JutsuEffect> type, Level level) {
@@ -91,6 +95,26 @@ public class JutsuEffect extends Entity {
         return e;
     }
 
+    /** Зона удара босса. extra — половина ширины полосы, половина угла конуса и т. п. */
+    public static JutsuEffect hazard(Level level, int kind, Vec3 at, float yaw, int life, float size, int color, float extra) {
+        JutsuEffect e = new JutsuEffect(Oath.JUTSU_EFFECT.get(), level);
+        e.free = true;
+        e.entityData.set(KIND, kind);
+        e.entityData.set(LIFE, life);
+        e.entityData.set(SIZE, size);
+        e.entityData.set(COLOR, color);
+        e.setYRot(yaw);
+        e.setXRot(extra);
+        e.setPos(at);
+        level.addFreshEntity(e);
+        return e;
+    }
+
+    public void move(Vec3 to, Vec3 velocity) {
+        setPos(to);
+        entityData.set(VELOCITY, velocity.toVector3f());
+    }
+
     public int color() { return entityData.get(COLOR); }
 
     /** Свои: сам игрок, другие игроки и призванные союзники. */
@@ -140,12 +164,13 @@ public class JutsuEffect extends Entity {
             setPos(host.position());
             setYRot(host.getYRot());
         }
-        if (velocity.lengthSqr() > 0) {
+        // снаряды босса на сервере двигает сам босс, клиент только сглаживает
+        if (velocity.lengthSqr() > 0 && !(free && !level().isClientSide)) {
             Vec3 next = position().add(velocity);
-            if (!level().isClientSide) strike(next);
+            if (!level().isClientSide && !free) strike(next);
             setPos(next);
         }
-        if (!level().isClientSide && (tickCount >= life() || owner == null || !owner.isAlive() || owner.level() != level())) discard();
+        if (!level().isClientSide && (tickCount >= life() || !free && (owner == null || !owner.isAlive() || owner.level() != level()))) discard();
     }
 
     private void strike(Vec3 next) {

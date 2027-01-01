@@ -24,6 +24,11 @@ public final class ClientState {
     /** Только что начатые приёмы: камера забирает свой. */
     public static final java.util.Map<Integer, Integer> fresh = new java.util.HashMap<>();
 
+    /** Список рейдов и свои победы — присылается по запросу меню. */
+    public static CompoundTag raids = new CompoundTag();
+
+    public static void panel(CompoundTag t) { raids = t; }
+
     public static void combat(CompoundTag t) {
         gauge = t.getInt("gauge");
         hits = t.getInt("hits");

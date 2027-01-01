@@ -177,6 +177,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.FORM_AVATAR.get(), FormAvatarRenderer::new);
         e.registerEntityRenderer(Oath.BEAST.get(), BeastRenderer::new);
         e.registerEntityRenderer(Oath.PROP.get(), PropRenderer::new);
+        e.registerEntityRenderer(Oath.RAID_BOSS.get(), RaidRenderer::boss);
+        e.registerEntityRenderer(Oath.RAID_MINION.get(), RaidRenderer::minion);
         e.registerEntityRenderer(Oath.PACT.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.PACT_CHAMPION.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.SHADOW_CLONE.get(), CloneRenderer::new);

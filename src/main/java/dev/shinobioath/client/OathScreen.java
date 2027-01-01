@@ -40,10 +40,12 @@ public class OathScreen extends Screen {
                 .bounds(left + 186, top + 100, 60, 20).build());
         addRenderableWidget(Button.builder(Component.literal("§dЗвери"), b -> minecraft.setScreen(new BeastScreen()))
                 .bounds(left + 248, top + 100, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("§2Контракты призыва"), b -> minecraft.setScreen(new PactScreen()))
-                .bounds(left, top + 186, 152, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("§cБоевые приёмы"), b -> minecraft.setScreen(new CombatScreen()))
-                .bounds(left + 156, top + 186, 152, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§2Контракты"), b -> minecraft.setScreen(new PactScreen()))
+                .bounds(left, top + 186, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§cПриёмы"), b -> minecraft.setScreen(new CombatScreen()))
+                .bounds(left + 104, top + 186, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("§4Рейды"), b -> minecraft.setScreen(new RaidScreen()))
+                .bounds(left + 208, top + 186, 100, 20).build());
         add("Наставник", left, top + 164, 70, true, 3, 20);
         addRenderableWidget(Button.builder(Component.literal("§bМой шиноби"), b -> minecraft.setScreen(new CreatorScreen()))
                 .bounds(left + 74, top + 164, 90, 20).build());

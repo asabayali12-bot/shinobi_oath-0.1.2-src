@@ -83,7 +83,8 @@ public final class CombatService {
 
     private static long now(ServerPlayer p) { return p.server.overworld().getGameTime(); }
 
-    private static void later(ServerPlayer p, int ticks, Runnable action) {
+    /** Выполнить действие игрока чуть позже, если он ещё жив. */
+    public static void later(ServerPlayer p, int ticks, Runnable action) {
         TASKS.add(new Task(now(p) + ticks, p.getUUID(), () -> {
             if (p.isAlive()) action.run();
         }));

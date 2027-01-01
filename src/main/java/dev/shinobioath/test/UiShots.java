@@ -240,6 +240,10 @@ public final class UiShots {
             if (part == 6) shot(mc, "m_" + step + "_" + move.name().toLowerCase(java.util.Locale.ROOT));
         }
         int s = 720 + POSES.length * 8 + 4;
+        if (raidStart > 0) {
+            raids(mc, server, t - raidStart);
+            return;
+        }
         if (t == s) {
             dev.shinobioath.client.ClientState.combat.clear();
             mc.setCameraEntity(mc.player);
@@ -305,7 +309,109 @@ public final class UiShots {
             mc.setScreen(new dev.shinobioath.client.CombatScreen());
         }
         if (t == s + 315) shot(mc, "c7_help");
-        if (t == s + 325) mc.stop();
+        if (t == s + 325) raidStart = t + 5;
+    }
+
+    private static int raidStart;
+
+    /** Боссы по одному, зоны ударов, настоящий бой на арене и меню рейдов. */
+    private static void raids(Minecraft mc, net.minecraft.client.server.IntegratedServer server, int r) {
+        var kinds = dev.shinobioath.raid.BossKind.values();
+        if (r == 0) {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+        }
+        int each = 40, i = r / each, part = r % each;
+        if (r >= 0 && i < kinds.length) {
+            var kind = kinds[i];
+            if (part == 0) onServer(server, p -> {
+                clear(p);
+                p.setInvisible(true);
+                p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                p.teleportTo(p.serverLevel(), focus.x, focus.y + 20, focus.z, 180.0f, 0.0f);
+                var boss = (dev.shinobioath.raid.RaidBoss) spawn(p, dev.shinobioath.Oath.RAID_BOSS.get(), 0.0, 0.0, 195.0f);
+                boss.setup(kind, boss.position(), 1);
+            });
+            if (part == 3) {
+                boolean big = kind.large();
+                camera(mc, 12.0f, big ? 12.0 : 5.0, big ? 2.5 : 0.9);
+            }
+            if (part == 34) shot(mc, "b_" + i + "_" + kind.id);
+        }
+        int s = kinds.length * each;
+        if (r == s) onServer(server, p -> {
+            clear(p);
+            var kinds2 = dev.shinobioath.raid.RaidMinion.Type.values();
+            for (int n = 0; n < 4; n++) {
+                var m = (dev.shinobioath.raid.RaidMinion) spawn(p, dev.shinobioath.Oath.RAID_MINION.get(), 3.0 - n * 2.0, 0.0, 190.0f);
+                m.preview(kinds2[n]);
+            }
+        });
+        if (r == s + 3) camera(mc, 10.0f, 6.0, 0.8);
+        if (r == s + 30) shot(mc, "b_minions");
+        if (r == s + 32) {
+            mc.setCameraEntity(mc.player);
+            onServer(server, p -> {
+                clear(p);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.setInvisible(false);
+                home(p);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.ninjaXp = 3000;
+                d.save(p);
+                dev.shinobioath.raid.RaidService.create(p, 0, true);
+            });
+        }
+        // настоящий бой: зоны ударов на арене
+        if (r == s + 42) {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        }
+        if (r == s + 190) onServer(server, p -> {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4));
+            var raid = dev.shinobioath.raid.RaidService.raid(dev.shinobioath.raid.BossKind.GENSAI);
+            var at = dev.shinobioath.raid.Arena.floor(dev.shinobioath.raid.BossKind.GENSAI);
+            p.teleportTo(p.serverLevel(), at.x, at.y, at.z + 10, 180.0f, 25.0f);
+            raid.boss.teleportTo(at.x, at.y, at.z - 2);
+            raid.boss.cast(dev.shinobioath.raid.Atk.RAIN, raid.boss.victims());
+        });
+        if (r == s + 214) shot(mc, "r0_rain");
+        if (r == s + 250) onServer(server, p -> {
+            var raid = dev.shinobioath.raid.RaidService.raid(dev.shinobioath.raid.BossKind.GENSAI);
+            raid.boss.cast(dev.shinobioath.raid.Atk.CONE, raid.boss.victims());
+        });
+        if (r == s + 268) shot(mc, "r1_cone");
+        if (r == s + 300) onServer(server, p -> {
+            var raid = dev.shinobioath.raid.RaidService.raid(dev.shinobioath.raid.BossKind.GENSAI);
+            raid.boss.cast(dev.shinobioath.raid.Atk.FLOOR, raid.boss.victims());
+        });
+        if (r == s + 340) shot(mc, "r2_floor");
+        if (r == s + 390) onServer(server, p -> {
+            var raid = dev.shinobioath.raid.RaidService.raid(dev.shinobioath.raid.BossKind.GENSAI);
+            raid.boss.cast(dev.shinobioath.raid.Atk.BEAM, raid.boss.victims());
+        });
+        if (r == s + 440) shot(mc, "r3_beam");
+        if (r == s + 490) {
+            mc.options.hideGui = true;
+            onServer(server, p -> {
+                var at = dev.shinobioath.raid.Arena.floor(dev.shinobioath.raid.BossKind.GENSAI);
+                p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                p.teleportTo(p.serverLevel(), at.x, at.y + 22, at.z + 24, 180.0f, 45.0f);
+            });
+        }
+        if (r == s + 550) shot(mc, "r4_arena");
+        if (r == s + 560) {
+            mc.options.hideGui = false;
+            onServer(server, p -> {
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                dev.shinobioath.raid.RaidService.leave(p);
+            });
+        }
+        if (r == s + 600) mc.setScreen(new dev.shinobioath.client.RaidScreen());
+        if (r == s + 640) shot(mc, "r5_menu");
+        if (r == s + 642) mc.setScreen(new OathScreen());
+        if (r == s + 660) shot(mc, "r6_main_menu");
+        if (r == s + 670) mc.stop();
     }
 
     /** Точка, вокруг которой ставить камеру; null — сам игрок. */

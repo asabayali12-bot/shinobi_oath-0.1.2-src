@@ -3,6 +3,7 @@ package dev.shinobioath.net;
 import dev.shinobioath.client.ClientState;
 import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.character.CharacterService;
+import dev.shinobioath.raid.RaidService;
 import dev.shinobioath.data.PlayerData;
 import java.util.UUID;
 import dev.shinobioath.skill.SkillService;
@@ -28,7 +29,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "17";
+    private static final String V = "18";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -56,6 +57,9 @@ public final class Net {
         CHANNEL.messageBuilder(Combat.class, 5, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(Combat::encode).decoder(Combat::decode)
                 .consumerMainThread((msg, ctx) -> ClientState.combat(msg.tag())).add();
+        CHANNEL.messageBuilder(Panel.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Panel::encode).decoder(Panel::decode)
+                .consumerMainThread((msg, ctx) -> ClientState.panel(msg.tag())).add();
         CHANNEL.messageBuilder(Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Input::encode).decoder(Input::decode)
                 .consumerMainThread((msg, ctx) -> {
@@ -76,6 +80,12 @@ public final class Net {
                         else BeastService.shape(p);
                     }
                     else if (msg.kind() >= CombatService.LOCK && msg.kind() <= CombatService.ULTIMATE) CombatService.input(p, msg.kind(), msg.value());
+                    else if (msg.kind() == 40) RaidService.create(p, msg.value(), false);
+                    else if (msg.kind() == 41) RaidService.join(p, msg.value());
+                    else if (msg.kind() == 42) RaidService.start(p);
+                    else if (msg.kind() == 43) RaidService.leave(p);
+                    else if (msg.kind() == 44) RaidService.create(p, msg.value(), true);
+                    else if (msg.kind() == 45) RaidService.panel(p);
                     else if (msg.kind() == 19) PactService.sign(p, msg.value());
                     else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
                     else if (msg.kind() == 21) PactService.upgrade(p, msg.value());
@@ -155,6 +165,15 @@ public final class Net {
     public record Combat(CompoundTag tag) {
         void encode(FriendlyByteBuf b) { b.writeNbt(tag); }
         static Combat decode(FriendlyByteBuf b) { return new Combat(b.readNbt()); }
+    }
+
+    public static void panel(ServerPlayer p, CompoundTag tag) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Panel(tag));
+    }
+
+    public record Panel(CompoundTag tag) {
+        void encode(FriendlyByteBuf b) { b.writeNbt(tag); }
+        static Panel decode(FriendlyByteBuf b) { return new Panel(b.readNbt()); }
     }
 
     public static void sync(ServerPlayer p, CompoundTag tag) {

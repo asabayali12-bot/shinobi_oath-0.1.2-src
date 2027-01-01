@@ -99,6 +99,21 @@ public class Oath {
 
     public static Item prop(dev.shinobioath.combat.PropEntity.Kind kind) { return PROPS.get(kind.ordinal()).get(); }
 
+    public static final RegistryObject<EntityType<dev.shinobioath.raid.RaidBoss>> RAID_BOSS = ENTITIES.register("raid_boss",
+            () -> EntityType.Builder.<dev.shinobioath.raid.RaidBoss>of(dev.shinobioath.raid.RaidBoss::new, MobCategory.MONSTER)
+                    .sized(0.8f, 2.4f).clientTrackingRange(10).fireImmune().build("raid_boss"));
+    public static final RegistryObject<EntityType<dev.shinobioath.raid.RaidMinion>> RAID_MINION = ENTITIES.register("raid_minion",
+            () -> EntityType.Builder.<dev.shinobioath.raid.RaidMinion>of(dev.shinobioath.raid.RaidMinion::new, MobCategory.MONSTER)
+                    .sized(0.7f, 1.8f).clientTrackingRange(8).build("raid_minion"));
+    /** Урон и скорость реликвий по порядку боссов. */
+    private static final float[][] RELIC_STATS = {{6, -2.8f}, {3, -2.0f}, {4, -2.6f}, {3, -1.8f}, {3, -1.8f},
+            {2, -1.4f}, {4, -2.4f}, {4, -2.2f}, {8, -3.2f}, {7, -2.6f}};
+    private static final java.util.List<RegistryObject<Item>> RELICS = java.util.Arrays.stream(dev.shinobioath.raid.BossKind.values())
+            .map(kind -> ITEMS.register("relic_" + kind.id, () -> (Item) new dev.shinobioath.raid.RelicItem(kind,
+                    (int) RELIC_STATS[kind.ordinal()][0], RELIC_STATS[kind.ordinal()][1], new Item.Properties()))).toList();
+
+    public static Item relic(dev.shinobioath.raid.BossKind kind) { return RELICS.get(kind.ordinal()).get(); }
+
     public Oath() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -114,6 +129,7 @@ public class Oath {
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
             for (var item : java.util.List.of(KUNAI, KATANA, CLEAVER, SHURIKEN, SEALING_SCROLL, HEADBAND, VEST, SANDALS, CHAKRA_PILL)) e.accept(item);
             for (var item : PROPS) e.accept(item);
+            for (var item : RELICS) e.accept(item);
         }
     }
 
@@ -130,6 +146,8 @@ public class Oath {
         e.put(PACT.get(), dev.shinobioath.pact.PactEntity.attributes().build());
         e.put(PACT_CHAMPION.get(), dev.shinobioath.pact.PactChampion.attributes().build());
         e.put(PROP.get(), dev.shinobioath.combat.PropEntity.attributes().build());
+        e.put(RAID_BOSS.get(), dev.shinobioath.raid.RaidBoss.attributes().build());
+        e.put(RAID_MINION.get(), dev.shinobioath.raid.RaidMinion.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

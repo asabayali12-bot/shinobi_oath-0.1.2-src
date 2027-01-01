@@ -41,5 +41,17 @@
  "item.shinobi_oath.clay_jar": "Clay Jar",
  "item.shinobi_oath.wooden_crate": "Supply Crate",
  "item.shinobi_oath.paper_lantern": "Paper Lantern",
- "item.shinobi_oath.stone_lantern": "Stone Lantern"
+ "item.shinobi_oath.stone_lantern": "Stone Lantern",
+ "item.shinobi_oath.relic_gensai": "Warlord's Halberd",
+ "item.shinobi_oath.relic_noface": "Wanderer's Mask",
+ "item.shinobi_oath.relic_abbot": "Abbot's Bell",
+ "item.shinobi_oath.relic_moth": "Moth Fan",
+ "item.shinobi_oath.relic_venom": "Centipede Stinger",
+ "item.shinobi_oath.relic_medic": "Bone Medic's Scalpel",
+ "item.shinobi_oath.relic_mother": "Seed of the Root Mother",
+ "item.shinobi_oath.relic_stareater": "Star Shard",
+ "item.shinobi_oath.relic_axeguard": "Warden's Axe",
+ "item.shinobi_oath.relic_leviathan": "Leviathan Heart",
+ "entity.shinobi_oath.raid_boss": "Legendary Boss",
+ "entity.shinobi_oath.raid_minion": "Boss Minion"
 }

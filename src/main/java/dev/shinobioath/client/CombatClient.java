@@ -211,7 +211,10 @@ public final class CombatClient {
         var item = stack.getItem();
         return stack.getUseAnimation() != UseAnim.NONE || item instanceof dev.shinobioath.item.ShurikenItem
                 || item instanceof dev.shinobioath.item.ChakraPill || item instanceof dev.shinobioath.skill.FateScroll
-                || item instanceof dev.shinobioath.beast.SealingScroll;
+                || item instanceof dev.shinobioath.beast.SealingScroll
+                // приём реликвии в стойке — с Shift, пока ультимейт не готов
+                || item instanceof dev.shinobioath.raid.RelicItem && Minecraft.getInstance().player.isShiftKeyDown()
+                        && ClientState.gauge < CombatService.GAUGE_FULL;
     }
 
     // ---------- камера ----------

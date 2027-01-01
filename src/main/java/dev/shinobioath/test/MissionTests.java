@@ -3,6 +3,13 @@ package dev.shinobioath.test;
 import com.mojang.authlib.GameProfile;
 import dev.shinobioath.Oath;
 import dev.shinobioath.data.PlayerData;
+import dev.shinobioath.raid.Arena;
+import dev.shinobioath.raid.Atk;
+import dev.shinobioath.raid.BossKind;
+import dev.shinobioath.raid.RaidBoss;
+import dev.shinobioath.raid.RaidService;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import dev.shinobioath.combat.BossPhases;
 import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.combat.PropEntity;
@@ -894,6 +901,151 @@ public class MissionTests {
             level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(16.0), e -> e != p)
                     .forEach(net.minecraft.world.entity.Entity::discard);
             CombatService.forget(p.getUUID());
+        });
+        seq.thenSucceed();
+    }
+
+    /** Арена далеко от тестовой площадки, поэтому её чанки держим загруженными. */
+    private static void forceArena(GameTestHelper helper, BossKind kind) {
+        var c = Arena.center(kind);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) helper.getLevel().setChunkForced((c.getX() >> 4) + x, (c.getZ() >> 4) + z, true);
+    }
+
+    private static void kage(ServerPlayer p) {
+        PlayerData d = PlayerData.get(p);
+        d.ninjaXp = Rank.KAGE.xp;
+        d.chakra = d.maxChakra();
+        d.save(p);
+    }
+
+    /** Все приёмы боссов, фазы, смерть в рейде, победа и награда. */
+    @GameTest(template = "empty", batch = "raids", timeoutTicks = 4000)
+    public static void raidSolo(GameTestHelper helper) {
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        ServerPlayer p = player(helper);
+        var home = p.position();
+        kage(p);
+        forceArena(helper, BossKind.GENSAI);
+        var seq = helper.startSequence();
+        seq.thenIdle(5).thenExecute(() -> {
+            RaidService.create(p, BossKind.LEVIATHAN.ordinal(), true);
+            helper.assertTrue(RaidService.of(p) == null, "leviathan must be locked");
+            RaidService.create(p, BossKind.GENSAI.ordinal(), true);
+            helper.assertTrue(RaidService.of(p) != null && RaidService.of(p).lives == 2, "solo raid not started");
+            helper.assertTrue(p.position().distanceTo(Arena.entrance(BossKind.GENSAI, 0)) < 2, "not at the arena");
+        });
+        var boss = new RaidBoss[1];
+        seq.thenIdle(RaidService.COUNTDOWN + 10).thenExecute(() -> {
+            boss[0] = RaidService.of(p).boss;
+            helper.assertTrue(boss[0] != null && boss[0].isAlive() && boss[0].victims().contains(p), "boss or victim missing");
+            helper.assertTrue(level.getBlockState(Arena.center(BossKind.GENSAI)).isSolid(), "no arena floor");
+        });
+        seq.thenIdle(30).thenExecute(() -> {
+            boss[0].invulnerableTime = 0;
+            boss[0].hurt(p.damageSources().playerAttack(p), 100000.0f);
+            float share = boss[0].getHealth() / boss[0].getMaxHealth();
+            helper.assertTrue(share > 0.86f && share < 0.9f, "one hit must be capped: " + share);
+            boss[0].setHealth(boss[0].getMaxHealth());
+        });
+        // каждый приём проходит от замаха до конца; круг обязан задеть стоящего игрока
+        for (Atk atk : Atk.values()) {
+            seq.thenExecute(() -> {
+                p.setHealth(p.getMaxHealth());
+                p.invulnerableTime = 0;
+                p.removeAllEffects();
+                Vec3 at = Arena.floor(BossKind.GENSAI);
+                p.teleportTo(at.x, at.y, at.z + 5);
+                boss[0].teleportTo(at.x, at.y, at.z);
+                boss[0].cast(atk, boss[0].victims());
+                helper.assertTrue(boss[0].casting() == atk, "cast not started: " + atk);
+            });
+            seq.thenIdle(atk.windup + 3).thenExecute(() -> {
+                if (atk == Atk.CIRCLE || atk == Atk.PUSH) helper.assertTrue(p.getHealth() < p.getMaxHealth() || RaidService.of(p).lives < 2, atk + " did no damage");
+                var raid = RaidService.of(p);
+                helper.assertTrue(raid != null, "raid failed during " + atk);
+                raid.lives = 2;
+                boss[0].minions().forEach(Entity::discard);
+            });
+        }
+        seq.thenExecute(() -> {
+            p.setHealth(p.getMaxHealth());
+            boss[0].setHealth(boss[0].getMaxHealth() * 0.5f);
+        });
+        seq.thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(boss[0].phase() == 2, "no second phase: " + boss[0].phase());
+            boss[0].setHealth(boss[0].getMaxHealth() * 0.2f);
+        });
+        seq.thenIdle(50).thenExecute(() -> {
+            helper.assertTrue(boss[0].phase() == 3, "no third phase");
+            RaidService.of(p).lives = 2;
+            p.removeAllEffects();
+            p.invulnerableTime = 0;
+            p.hurt(p.damageSources().generic(), 100000.0f);
+            helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth() && RaidService.of(p).lives == 1, "raid death not prevented");
+        });
+        var jp = new int[1];
+        seq.thenIdle(5).thenExecute(() -> {
+            jp[0] = PlayerData.get(p).jp;
+            boss[0].kill();
+        });
+        seq.thenIdle(50).thenExecute(() -> {
+            PlayerData d = PlayerData.get(p);
+            helper.assertTrue(d.bossKills[BossKind.GENSAI.ordinal()] == 1 && d.jp == jp[0] + BossKind.GENSAI.jp, "no reward");
+            helper.assertTrue(p.getInventory().contains(new ItemStack(Oath.relic(BossKind.GENSAI))), "no relic");
+            RaidService.leave(p);
+            helper.assertTrue(RaidService.of(p) == null && p.position().distanceTo(home) < 2, "not returned home");
+        });
+        seq.thenSucceed();
+    }
+
+    /** Отряд из двоих, проигрыш по жизням и реликвии. */
+    @GameTest(template = "empty", batch = "raids", timeoutTicks = 1200)
+    public static void raidParty(GameTestHelper helper) {
+        var level = helper.getLevel();
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
+        ServerPlayer a = player(helper), b = player(helper);
+        var home = a.position();
+        kage(a);
+        forceArena(helper, BossKind.MOTH);
+        var seq = helper.startSequence();
+        seq.thenIdle(5).thenExecute(() -> {
+            RaidService.create(a, BossKind.MOTH.ordinal(), false);
+            RaidService.join(b, BossKind.MOTH.ordinal());
+            helper.assertTrue(RaidService.of(b) == null, "academy student must not join");
+            PlayerData d = PlayerData.get(b);
+            d.ninjaXp = Rank.GENIN.xp;
+            d.save(b);
+            RaidService.start(a);
+            helper.assertTrue(!RaidService.of(a).started, "started alone");
+            RaidService.join(b, BossKind.MOTH.ordinal());
+            RaidService.start(b);
+            helper.assertTrue(!RaidService.of(a).started, "only the leader starts");
+            RaidService.start(a);
+            helper.assertTrue(RaidService.of(b).started && RaidService.of(b).lives == 4, "party raid not started");
+        });
+        seq.thenIdle(RaidService.COUNTDOWN + 10).thenExecute(() -> {
+            var boss = RaidService.of(a).boss;
+            helper.assertTrue(boss != null && Math.abs(boss.pool() - BossKind.MOTH.health * 1.7) < 1, "health not scaled for two");
+            // реликвии: каждая применяется без ошибок
+            for (BossKind kind : BossKind.values()) {
+                ItemStack stack = new ItemStack(Oath.relic(kind));
+                a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                kage(a);
+                var result = stack.getItem().use(level, a, net.minecraft.world.InteractionHand.MAIN_HAND);
+                helper.assertTrue(result.getResult().consumesAction(), "relic failed: " + kind);
+            }
+            a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            a.getPersistentData().remove(dev.shinobioath.raid.RelicItem.PHASED);
+        });
+        seq.thenIdle(20).thenExecute(() -> {
+            for (int i = 0; i < 5; i++) {
+                b.invulnerableTime = 0;
+                b.removeAllEffects();
+                b.hurt(b.damageSources().generic(), 100000.0f);
+            }
+            helper.assertTrue(RaidService.of(a) == null && RaidService.of(b) == null, "raid should fail with no lives");
+            helper.assertTrue(a.position().distanceTo(home) < 3 && b.position().distanceTo(home) < 3, "not returned after failure");
         });
         seq.thenSucceed();
     }

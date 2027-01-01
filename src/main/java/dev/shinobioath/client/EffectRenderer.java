@@ -247,6 +247,62 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
                 pose.mulPose(Axis.ZP.rotationDegrees(45));
                 cube(v, pose, 1.05f, 0xC8F070, 0.18f * fade);
             }
+            case JutsuEffect.TELE_CIRCLE, JutsuEffect.SAFE -> {
+                // контур виден сразу, заливка растёт до момента удара
+                float grow = Mth.clamp(age / Math.max(1.0f, e.life() - 1), 0.0f, 1.0f);
+                boolean safe = e.kind() == JutsuEffect.SAFE;
+                int color = safe ? 0x40FF80 : e.color();
+                pose.translate(0, 0.06, 0);
+                sector(v, pose, 0, size, 180, color, safe ? 0.3f : 0.16f);
+                if (!safe) sector(v, pose, 0, size * grow, 180, color, 0.34f);
+                sector(v, pose, size - 0.18f, size, 180, color, 0.9f);
+                if (safe) box(v, pose, -0.1f, 0, -0.1f, 0.1f, 3.5f, 0.1f, color, 0.45f);
+            }
+            case JutsuEffect.TELE_CONE -> {
+                float grow = Mth.clamp(age / Math.max(1.0f, e.life() - 1), 0.0f, 1.0f);
+                pose.translate(0, 0.07, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                sector(v, pose, 0, size, e.getXRot(), e.color(), 0.18f);
+                sector(v, pose, 0, size * grow, e.getXRot(), e.color(), 0.38f);
+                sector(v, pose, size - 0.18f, size, e.getXRot(), e.color(), 0.9f);
+            }
+            case JutsuEffect.TELE_LINE -> {
+                float grow = Mth.clamp(age / Math.max(1.0f, e.life() - 1), 0.0f, 1.0f), half = e.getXRot();
+                pose.translate(0, 0.07, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                box(v, pose, -half, 0, 0, half, 0.01f, size, e.color(), 0.18f);
+                box(v, pose, -half, 0.01f, 0, half, 0.02f, size * grow, e.color(), 0.38f);
+                for (int side = -1; side <= 1; side += 2) box(v, pose, side * half - 0.07f, 0, 0, side * half + 0.07f, 0.06f, size, e.color(), 0.9f);
+            }
+            case JutsuEffect.LASER -> {
+                float half = e.getXRot();
+                pose.translate(0, 0.9, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(-facing));
+                box(v, pose, -half * 0.35f, -0.25f, 0, half * 0.35f, 0.25f, size, 0xFFFFFF, 0.95f);
+                box(v, pose, -half, -0.6f, 0, half, 0.6f, size, e.color(), 0.5f);
+            }
+            case JutsuEffect.WAVE -> {
+                // кольцо расходится от центра: его нужно перепрыгнуть
+                float r = Math.min(size, age * 0.6f);
+                pose.translate(0, 0.05, 0);
+                for (int i = 0; i < 48; i++) {
+                    float a = i * Mth.TWO_PI / 48;
+                    pose.pushPose();
+                    pose.translate(Mth.cos(a) * r, 0, Mth.sin(a) * r);
+                    float w = r * 0.07f + 0.08f;
+                    box(v, pose, -w, 0, -w, w, 0.55f, w, e.color(), 0.55f);
+                    pose.popPose();
+                }
+            }
+            case JutsuEffect.SHOT -> {
+                pose.translate(0, 0.3, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(age * 24));
+                pose.mulPose(Axis.XP.rotationDegrees(age * 17));
+                cube(v, pose, size * 0.22f, 0xFFFFFF, 1.0f);
+                cube(v, pose, size * 0.34f, e.color(), 0.65f);
+                pose.mulPose(Axis.ZP.rotationDegrees(45));
+                cube(v, pose, size * 0.42f, e.color(), 0.25f);
+            }
             default -> {
                 // каменные кулаки: обломки вокруг рук
                 pose.mulPose(Axis.YP.rotationDegrees(-facing));
@@ -387,6 +443,19 @@ public class EffectRenderer extends EntityRenderer<JutsuEffect> {
         pose.mulPose(Axis.XP.rotation((float) -Math.asin(length == 0 ? 0 : dy / length)));
         box(v, pose, -thick / 2, -thick / 2, 0, thick / 2, thick / 2, length, color, alpha);
         pose.popPose();
+    }
+
+    /** Плоский сектор кольца на земле; half — половина угла в градусах вокруг направления взгляда (+Z). */
+    private static void sector(VertexConsumer v, PoseStack pose, float inner, float outer, float half, int color, float alpha) {
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        int steps = Math.max(4, (int) (half / 5));
+        float from = -half * Mth.DEG_TO_RAD, step = 2 * half * Mth.DEG_TO_RAD / steps;
+        for (int i = 0; i < steps; i++) {
+            float a = from + step * i, b = a + step;
+            quad(v, m, n, color, alpha, Mth.sin(a) * inner, 0, Mth.cos(a) * inner, Mth.sin(a) * outer, 0, Mth.cos(a) * outer,
+                    Mth.sin(b) * outer, 0, Mth.cos(b) * outer, Mth.sin(b) * inner, 0, Mth.cos(b) * inner);
+        }
     }
 
     private static void cube(VertexConsumer v, PoseStack pose, float half, int color, float alpha) {

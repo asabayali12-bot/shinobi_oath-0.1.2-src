@@ -25,6 +25,8 @@ public class PlayerData {
     public String name = "";
     public int ninjaXp, practice;
     public int stamina = 100;
+    /** Сколько раз побеждён каждый легендарный босс. */
+    public int[] bossKills = new int[dev.shinobioath.raid.BossKind.values().length];
     /** Выбранный глаз (-1 — нет), ступени и опыт всех глаз. */
     public int dojutsu = -1;
     /** Открытые формы (биты) и выбранная (-1 — нет). */
@@ -109,6 +111,7 @@ public class PlayerData {
         d.bountyActive = t.getBoolean("bountyActive");
         d.bountyCount = t.getInt("bountyCount");
         d.bountyDay = t.getLong("bountyDay");
+        copy(t.getIntArray("bossKills"), d.bossKills);
         d.companionLevel = t.getInt("companionLevel");
         d.companionXp = t.getInt("companionXp");
         d.companionId = t.getString("companionId");
@@ -169,6 +172,7 @@ public class PlayerData {
         t.putBoolean("bountyActive", bountyActive);
         t.putInt("bountyCount", bountyCount);
         t.putLong("bountyDay", bountyDay);
+        t.putIntArray("bossKills", bossKills.clone());
         t.putInt("companionLevel", companionLevel);
         t.putInt("companionXp", companionXp);
         t.putString("companionId", companionId);

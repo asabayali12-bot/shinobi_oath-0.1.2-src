@@ -6,6 +6,15 @@ import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.combat.PropEntity;
 import dev.shinobioath.combat.TeamCombos;
 import dev.shinobioath.net.Net;
+import dev.shinobioath.raid.Arena;
+import dev.shinobioath.raid.RaidService;
+import dev.shinobioath.raid.RelicItem;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.network.chat.Component;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.companion.CompanionService;
@@ -69,6 +78,8 @@ public class Events {
         }
         sync(e.getEntity());
         if (e.getEntity() instanceof ServerPlayer p) {
+            // вышел из игры на арене — возвращаем домой
+            RaidService.login(p);
             Net.look(p);
             if (!PlayerData.get(p).created) {
                 var open = PlayerData.get(p).write();
@@ -143,6 +154,37 @@ public class Events {
         BeastService.forget(e.getEntity().getUUID());
         PactService.forget(e.getEntity().getUUID());
         CombatService.forget(e.getEntity().getUUID());
+        if (e.getEntity() instanceof ServerPlayer p) RaidService.logout(p);
+    }
+
+    /** В рейде смерть не настоящая: боец возвращается ко входу арены. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void raidDeath(LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && RaidService.lethal(p)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent e) { RaidService.reset(); }
+
+    @SubscribeEvent
+    public static void arenaBreak(BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof net.minecraft.world.level.Level level && Arena.inside(level, e.getPos()) && !e.getPlayer().isCreative()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void arenaPlace(BlockEvent.EntityPlaceEvent e) {
+        if (e.getLevel() instanceof net.minecraft.world.level.Level level && Arena.inside(level, e.getPos())
+                && e.getEntity() instanceof Player p && !p.isCreative()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void arenaExplosion(ExplosionEvent.Detonate e) {
+        e.getAffectedBlocks().removeIf(pos -> Arena.inside(e.getLevel(), pos));
+    }
+
+    @SubscribeEvent
+    public static void arenaSpawn(MobSpawnEvent.FinalizeSpawn e) {
+        if (e.getSpawnType() == MobSpawnType.NATURAL && Arena.inside(e.getEntity().level(), e.getEntity().blockPosition())) e.setSpawnCancelled(true);
     }
 
     private static void sync(Player player) {
@@ -162,6 +204,7 @@ public class Events {
         long time = e.getServer().overworld().getGameTime();
         TechniqueService.tick(time);
         CombatService.tick(time);
+        RaidService.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -185,6 +228,11 @@ public class Events {
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer phased && phased.getPersistentData().getLong(RelicItem.PHASED) > phased.level().getGameTime()
+                && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            e.setCanceled(true);
+            return;
+        }
         if (e.getEntity() instanceof ServerPlayer p && (CombatService.intercept(p, e.getSource()) || TechniqueService.intercept(p, e.getSource()) || StormEye.tryEvade(p, e.getSource()) || TransformService.absorb(p, e.getSource()))) e.setCanceled(true);
     }
 

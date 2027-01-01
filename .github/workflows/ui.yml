@@ -7,7 +7,7 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,7 +20,7 @@ jobs:
         run: |
           mkdir -p run
           printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\ntutorialStep:none\nlang:ru_ru\nrenderDistance:8\n' > run/options.txt
-          timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > client.log 2>&1 || true
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > client.log 2>&1 || true
       - name: Publish screenshots
         run: |
           mkdir out && cp run/screenshots/*.png out/ 2>/dev/null || true
