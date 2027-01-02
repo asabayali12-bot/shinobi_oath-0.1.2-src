@@ -167,10 +167,11 @@ public final class Net {
             case 94 -> ChallengeService.leave(p);
             case 95 -> QuestService.handIn(p, QuestService.Track.JOB);
             case 96 -> QuestService.reroll(p);
+            case 97 -> QuestService.dismiss(p);
             default -> {}
         }
         // разговор и кат-сцена меню не обновляют
-        if (kind != 82 && kind != 84) QuestPanel.send(p);
+        if (kind != 82 && kind != 84 && kind != 97) QuestPanel.send(p);
     }
 
     private static void menu(ServerPlayer p, int value) {

@@ -311,6 +311,7 @@ public class Events {
             }
         }
         if (e.getEntity() instanceof ServerPlayer dead) {
+            QuestService.dismiss(dead);
             ChakraService.forget(dead.getUUID());
             TechniqueService.forget(dead.getUUID());
             Doujutsu.forget(dead.getUUID());

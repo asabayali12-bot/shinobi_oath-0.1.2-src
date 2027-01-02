@@ -1833,6 +1833,31 @@ public class MissionTests {
         helper.succeed();
     }
 
+    /** Волна, пропавшая без боя, не засчитывается; прерванный разговор не мешает. */
+    @GameTest(template = "empty", batch = "quests", timeoutTicks = 400)
+    public static void lostWaveIsNotCounted(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var village = dev.shinobioath.village.VillageData.get(helper.getLevel()).center();
+        if (village != null) p.teleportTo(village.getX() + 0.5, village.getY() + 1, village.getZ() + 0.5);
+        QuestService.talk(p, java.util.List.of(dev.shinobioath.quest.Step.line("тест", "тест")), java.util.List.of(), x -> {});
+        QuestService.dismiss(p);
+        helper.assertTrue(!QuestService.talking(p), "closed talk still pending");
+        var d = PlayerData.get(p);
+        long[] board = QuestService.board(p, d);
+        helper.assertTrue(Generator.template(board[0]) != Generator.template(board[1]) && Generator.template(board[1]) != Generator.template(board[2])
+                && Generator.template(board[0]) != Generator.template(board[2]), "same kind twice on the board");
+        QuestService.takeDefense(p);
+        for (int i = 0; i < 6; i++) QuestService.tick(p);
+        var run = QuestService.run(p, QuestService.Track.JOB);
+        helper.assertTrue(run != null && run.ward != null && !run.foes.isEmpty(), "no wave");
+        run.ward.discard();
+        run.foes.forEach(ExamNinja::discard);
+        QuestService.tick(p);
+        helper.assertTrue(QuestService.state(PlayerData.get(p), QuestService.Track.JOB).getInt("count") == 0, "lost wave was counted");
+        QuestService.abandon(p, QuestService.Track.JOB.ordinal());
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = "tower", timeoutTicks = 2000)
     public static void trialTower(GameTestHelper helper) {
         forceChallengeArenas(helper);
@@ -1864,6 +1889,7 @@ public class MissionTests {
         ChallengeService.join(q);
         helper.assertTrue(ChallengeService.lobby() == 2, "lobby " + ChallengeService.lobby());
         int[] wait = {0};
+        boolean[] stuck = {false};
         helper.succeedWhen(() -> {
             p.setHealth(p.getMaxHealth());
             q.setHealth(q.getMaxHealth());
@@ -1876,9 +1902,11 @@ public class MissionTests {
                 // встретились друг с другом — второй сдаётся
                 if (ChallengeService.busy(p.getUUID()) && ChallengeService.busy(q.getUUID()) && p.distanceTo(q) < 40) {
                     ChallengeService.lethal(q);
+                    if (ChallengeService.busy(q.getUUID())) stuck[0] = true;
                 }
             }
             int wins = PlayerData.get(p).quests.getInt("tourWins") + PlayerData.get(q).quests.getInt("tourWins");
+            helper.assertTrue(!stuck[0], "loser still counted as a participant");
             helper.assertTrue(wins == 1, "no champion yet, lobby " + ChallengeService.lobby() + " running " + ChallengeService.running());
             helper.assertTrue(!ChallengeService.busy(p.getUUID()) && !ChallengeService.busy(q.getUUID()), "still in the arena");
             helper.assertTrue(p.position().distanceTo(home) < 3 && q.position().distanceTo(home) < 3, "not sent home");

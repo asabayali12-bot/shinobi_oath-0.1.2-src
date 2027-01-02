@@ -91,7 +91,8 @@ public class QuestScreen extends Screen {
         boolean active = t.getBoolean("sagaActive");
         if (t.contains("sagaGoal")) wrapped("▸ " + t.getString("sagaGoal"), x, y + 74, 0xFFFFFF, WIDTH);
         if (t.contains("sagaWhy")) wrapped(t.getString("sagaWhy"), x, y + 74, 0xFF8866, WIDTH);
-        button(active ? "Продолжить разговор" : "Начать главу", x, y + 104, 150, active || !t.contains("sagaWhy"), () -> {
+        button(active ? "Продолжить разговор" : "Начать главу", x, y + 104, 150,
+                active ? t.getBoolean("sagaTalk") : !t.contains("sagaWhy"), () -> {
             send(81, 0);
             if (!active) onClose();
         });

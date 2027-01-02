@@ -61,7 +61,14 @@ public final class ChallengeService {
     private static Tournament tournament;
 
     public static boolean busy(UUID id) {
-        return id != null && (TRIALS.containsKey(id) || tournament != null && tournament.alive.stream().anyMatch(e -> id.equals(e.id())));
+        if (id == null) return false;
+        if (TRIALS.containsKey(id)) return true;
+        if (tournament == null) return false;
+        // проигравший свой бой свободен сразу, не дожидаясь конца круга
+        for (Match m : tournament.matches) {
+            if (id.equals(m.a.id()) || id.equals(m.b.id())) return !m.over || id.equals(m.winner.id());
+        }
+        return tournament.alive.stream().anyMatch(e -> id.equals(e.id()));
     }
 
     public static int lobby() { return LOBBY.size(); }

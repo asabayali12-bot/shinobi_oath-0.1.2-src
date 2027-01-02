@@ -9,7 +9,6 @@ import dev.shinobioath.spirit.Spirit;
 import dev.shinobioath.spirit.SpiritEntity;
 import dev.shinobioath.spirit.VesselService;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,7 +34,7 @@ public final class Story {
         if (d.chapter != chapter) d.trial = 0;
         d.chapter = chapter;
         d.save(p);
-        title(p, "Глава " + chapter + ": " + TITLES[chapter - 1]);
+        dev.shinobioath.quest.QuestService.title(p, "Глава " + chapter, TITLES[chapter - 1]);
         summon(p, chapter, d.trial);
     }
 
@@ -109,10 +108,6 @@ public final class Story {
         d.chapter = 0;
         if (first) d.jp += 100 * chapter;
         d.save(p);
-        title(p, first ? "Глава пройдена: +" + 100 * chapter + " JP" : "Глава пройдена повторно");
-    }
-
-    private static void title(ServerPlayer p, String text) {
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text)));
+        dev.shinobioath.quest.QuestService.title(p, "Глава пройдена", first ? "+" + 100 * chapter + " JP" : "повторно");
     }
 }

@@ -49,6 +49,8 @@ public final class QuestPanel {
             t.putString("chapterAbout", (QuestService.flags(d) & Saga.BROKEN) != 0 ? "Печать разбита." : "Печать заперта заново.");
         }
         t.putBoolean("sagaActive", saga);
+        Step told = QuestService.step(d, Track.SAGA);
+        t.putBoolean("sagaTalk", told != null && told.type() == Step.Type.TALK);
         String why = saga ? null : QuestService.sagaBlocked(d);
         if (why != null) t.putString("sagaWhy", why);
         goal(d, t, Track.SAGA, "sagaGoal");

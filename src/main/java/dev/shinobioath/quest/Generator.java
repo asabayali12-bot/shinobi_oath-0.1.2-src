@@ -32,6 +32,13 @@ public final class Generator {
     /** Сила заданий: ранг игрока плюс угроза в мире. */
     public static int tier(Rank rank, int threat) { return Math.max(0, Math.min(5, rank.ordinal() - 1 + threat / 40)); }
 
+    /** Какой вид поручения получится из этого зерна. */
+    public static int template(long seed) {
+        Random random = new Random(seed);
+        random.nextInt();
+        return random.nextInt(TEMPLATES);
+    }
+
     /** template — вид поручения; при -1 выбирается по зерну. */
     public static Plan make(Kind kind, long seed, int tier, int template) {
         Random random = new Random(seed);

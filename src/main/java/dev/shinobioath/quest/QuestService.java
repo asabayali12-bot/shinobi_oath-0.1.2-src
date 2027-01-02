@@ -19,6 +19,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -227,7 +228,7 @@ public final class QuestService {
         int chapter = chapters(d);
         CompoundTag s = new CompoundTag();
         s.putInt("id", chapter);
-        title(p, "Глава " + (chapter + 1) + ": " + Saga.CHAPTERS.get(chapter).title());
+        title(p, "Глава " + (chapter + 1), Saga.CHAPTERS.get(chapter).title());
         start(p, d, Track.SAGA, s);
     }
 
@@ -318,7 +319,7 @@ public final class QuestService {
                 d.quests.putInt("sagaDone", chapter + 1);
                 boolean last = chapter + 1 >= Saga.CHAPTERS.size();
                 if (last) world.sagaFinished(name, (flags(d) & Saga.BROKEN) != 0);
-                title(p, last ? "Сказание окончено" : "Глава " + (chapter + 1) + " пройдена");
+                title(p, last ? "Конец саги" : "Глава пройдена", Saga.CHAPTERS.get(chapter).title());
                 if (last) p.sendSystemMessage(Component.literal("§6Мир живёт дальше: следите за хроникой, розыском и угрозой Легиона."));
             }
             case SIDE -> {
@@ -501,8 +502,14 @@ public final class QuestService {
         long[] board = d.quests.getLongArray("board");
         if (board.length != 3) {
             board = new long[]{p.getRandom().nextLong(), p.getRandom().nextLong(), p.getRandom().nextLong()};
-            d.quests.putLongArray("board", board);
         }
+        // три поручения на доске всегда разного вида
+        for (int i = 1; i < board.length; i++) {
+            while (Generator.template(board[i]) == Generator.template(board[0]) || i == 2 && Generator.template(board[i]) == Generator.template(board[1])) {
+                board[i] = p.getRandom().nextLong();
+            }
+        }
+        d.quests.putLongArray("board", board);
         return board;
     }
 
@@ -835,6 +842,10 @@ public final class QuestService {
             run.ward.preview(WarService.village(d), Role.MEDIC);
             run.ward.story("elder", 1.0f);
             run.pause = 3;
+            // староста пропал вместе с волной (игрок погиб или ушёл) — волна начнётся заново
+            run.foes.forEach(ExamNinja::discard);
+            run.foes.clear();
+            run.waveUp = false;
         }
         prune(run);
         if (run.foes.stream().anyMatch(ExamNinja::isAlive)) return;
@@ -984,6 +995,9 @@ public final class QuestService {
         talk.after.accept(option);
     }
 
+    /** Игрок закрыл окно или погиб: разговор начнётся заново по кнопке или у жителя. */
+    public static void dismiss(ServerPlayer p) { TALKS.remove(p.getUUID()); }
+
     private static void closeTalk(ServerPlayer p) {
         CompoundTag t = new CompoundTag();
         t.putBoolean("talk", true);
@@ -1046,6 +1060,7 @@ public final class QuestService {
         double rad = Math.toRadians(yaw);
         Vec3 forward = new Vec3(-Math.sin(rad), 0, Math.cos(rad)), right = new Vec3(-Math.cos(rad), 0, -Math.sin(rad));
         Map<String, Vec3> places = new HashMap<>();
+        Map<String, Float> heights = new HashMap<>();
         for (Step.Actor actor : step.actors()) {
             ExamNinja ninja = ExamNinja.create(level);
             if (ninja == null) continue;
@@ -1062,6 +1077,7 @@ public final class QuestService {
             level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1, at.z, 16, 0.3, 0.7, 0.3, 0.02);
             scene.actors.add(ninja);
             places.put(actor.name(), at);
+            heights.put(actor.name(), ninja.size());
         }
         CompoundTag t = new CompoundTag();
         t.putBoolean("scene", true);
@@ -1081,6 +1097,7 @@ public final class QuestService {
             total += ticks;
             Vec3 focus = places.get(line.who());
             shot.putBoolean("close", i > 0 && focus != null);
+            shot.putFloat("size", heights.getOrDefault(line.who(), 1.0f));
             if (focus == null) {
                 focus = places.isEmpty() ? p.position() : p.position().add(places.values().iterator().next()).scale(0.5);
             }
@@ -1121,7 +1138,8 @@ public final class QuestService {
 
     // ---------- мелочи ----------
 
-    private static void title(ServerPlayer p, String text) {
+    public static void title(ServerPlayer p, String text, String under) {
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(under)));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text)));
     }
 

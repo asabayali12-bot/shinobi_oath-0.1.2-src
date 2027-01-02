@@ -43,7 +43,8 @@ public class TalkScreen extends Screen {
     public void tick() {
         shown += 3;
         if (seen != ClientState.talk) {
-            if (ClientState.talk.getBoolean("done")) onClose();
+            // сервер закрывает окно сам, сообщать ему об этом не нужно
+            if (ClientState.talk.getBoolean("done")) minecraft.setScreen(null);
             else build();
         }
     }
@@ -64,6 +65,13 @@ public class TalkScreen extends Screen {
             row += 11;
         }
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** Esc: игрок прервал разговор. */
+    @Override
+    public void onClose() {
+        Net.CHANNEL.sendToServer(new Net.Input(97, 0));
+        super.onClose();
     }
 
     @Override
