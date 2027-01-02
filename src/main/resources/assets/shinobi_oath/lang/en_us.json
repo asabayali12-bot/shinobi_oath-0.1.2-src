@@ -58,5 +58,6 @@
  "item.shinobi_oath.anbu_mask": "ANBU Mask",
  "item.shinobi_oath.kage_mantle": "Kage Mantle",
  "entity.shinobi_oath.exam_ninja": "Trial Shinobi",
- "entity.shinobi_oath.target_post": "Target Post"
+ "entity.shinobi_oath.target_post": "Target Post",
+ "entity.shinobi_oath.quest_npc": "Quest Giver"
 }

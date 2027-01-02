@@ -71,6 +71,7 @@ public final class RaidService {
         String why = blocked(PlayerData.get(p), kind);
         if (p.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) why = "В мирной сложности боссы не появляются";
         else if (of(p) != null) why = "Вы уже в рейде";
+        else if (dev.shinobioath.quest.ChallengeService.busy(p.getUUID())) why = "Сначала закончите состязание";
         else if (RAIDS.containsKey(kind)) why = "На этого босса уже идёт рейд — вступайте в него";
         if (why != null) {
             say(p, why);
@@ -91,7 +92,9 @@ public final class RaidService {
     public static void join(ServerPlayer p, int ordinal) {
         BossKind kind = BossKind.of(ordinal);
         Raid raid = kind == null ? null : RAIDS.get(kind);
-        if (raid == null || raid.started) {
+        if (dev.shinobioath.quest.ChallengeService.busy(p.getUUID())) {
+            say(p, "Сначала закончите состязание");
+        } else if (raid == null || raid.started) {
             say(p, "Этот сбор уже закрыт");
         } else if (of(p) != null) {
             say(p, "Вы уже в рейде");
@@ -123,6 +126,8 @@ public final class RaidService {
         raid.lives = raid.members.size() * 2;
         int place = 0;
         for (ServerPlayer p : online(server, raid)) {
+            // кто успел записаться в башню, сначала возвращается из неё
+            dev.shinobioath.quest.ChallengeService.leave(p);
             remember(p);
             Vec3 at = Arena.entrance(raid.kind, place++);
             p.stopRiding();
@@ -309,6 +314,7 @@ public final class RaidService {
             if (!p.getInventory().add(relic)) p.drop(relic, false);
             p.sendSystemMessage(Component.literal("§dРеликвия: " + kind.relic));
         }
+        dev.shinobioath.quest.QuestPanel.raidReward(p, kind);
     }
 
     // ---------- связь с меню ----------

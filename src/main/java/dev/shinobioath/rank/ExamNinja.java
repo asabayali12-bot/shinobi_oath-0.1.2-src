@@ -4,6 +4,8 @@ import dev.shinobioath.Oath;
 import dev.shinobioath.anim.ShinobiAnims;
 import dev.shinobioath.companion.Companion;
 import dev.shinobioath.item.ThrownShuriken;
+import dev.shinobioath.quest.ChallengeService;
+import dev.shinobioath.quest.QuestService;
 import dev.shinobioath.war.Faction;
 import dev.shinobioath.war.Role;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -43,7 +45,8 @@ import java.util.function.BooleanSupplier;
 
 /** Противник, часовой или подопечный на испытаниях и в миссиях. Не сохраняется. */
 public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
-    public enum Mode { FIGHTER, STUDENT, SENTRY }
+    /** ACTOR — участник кат-сцены, FOLLOWER — идёт за хозяином, ALLY — сражается на его стороне. */
+    public enum Mode { FIGHTER, STUDENT, SENTRY, ACTOR, FOLLOWER, ALLY }
 
     /** Сила по ступени 0–6: здоровье, урон, скорость. */
     private static final int[] HEALTH = {20, 26, 44, 60, 90, 100, 160}, DAMAGE = {3, 4, 5, 6, 8, 8, 10};
@@ -51,6 +54,8 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
 
     private static final EntityDataAccessor<Integer> LOOK_FACTION = SynchedEntityData.defineId(ExamNinja.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK_ROLE = SynchedEntityData.defineId(ExamNinja.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> SKIN = SynchedEntityData.defineId(ExamNinja.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(ExamNinja.class, EntityDataSerializers.FLOAT);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private Mode mode = Mode.FIGHTER;
@@ -84,8 +89,20 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(mode == Mode.SENTRY ? 0.2 : SPEED[this.tier]);
         setHealth(getMaxHealth());
         setCustomName(Component.literal(name));
-        setCustomNameVisible(mode != Mode.SENTRY);
+        setCustomNameVisible(mode != Mode.SENTRY && mode != Mode.ACTOR);
     }
+
+    /** Свой облик героя сюжета и его рост. */
+    public void story(String skin, float size) {
+        entityData.set(SKIN, skin);
+        entityData.set(SIZE, size);
+    }
+
+    @Override
+    public String skin() { return entityData.get(SKIN); }
+
+    @Override
+    public float size() { return entityData.get(SIZE); }
 
     /** Только вид. */
     public void preview(int faction, Role role) {
@@ -117,6 +134,8 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
         super.defineSynchedData();
         entityData.define(LOOK_FACTION, Faction.ROGUES);
         entityData.define(LOOK_ROLE, 0);
+        entityData.define(SKIN, "");
+        entityData.define(SIZE, 1.0f);
     }
 
     @Override
@@ -131,7 +150,7 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f) {
             @Override
-            public boolean canUse() { return mode != Mode.SENTRY && super.canUse(); }
+            public boolean canUse() { return mode != Mode.SENTRY && mode != Mode.ACTOR && super.canUse(); }
         });
     }
 
@@ -146,7 +165,12 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
             sentry();
             return;
         }
-        if (mode == Mode.STUDENT) return;
+        if (mode == Mode.STUDENT || mode == Mode.ACTOR) return;
+        if (mode == Mode.FOLLOWER) {
+            follow();
+            return;
+        }
+        if (mode == Mode.ALLY) ally();
         LivingEntity target = prey != null && prey.isAlive() && !(prey instanceof Player pl && (pl.isCreative() || pl.isSpectator())) ? prey : null;
         setTarget(target);
         setAggressive(target != null);
@@ -165,6 +189,30 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
         } else if (tier >= 3 && tickCount % 90 == 0) {
             leap(target);
         }
+    }
+
+    private Player leader() { return owner == null ? null : level().getPlayerByUUID(owner); }
+
+    private void follow() {
+        Player leader = leader();
+        if (leader == null || tickCount % 10 != 0) return;
+        double distance = distanceTo(leader);
+        setSprinting(distance > 9);
+        // отставший догоняет сразу, чтобы задание не зависало
+        if (distance > 22 && leader.onGround()) teleportTo(leader.getX(), leader.getY(), leader.getZ());
+        else if (distance > 3) getNavigation().moveTo(leader, 1.15);
+        else getNavigation().stop();
+    }
+
+    /** Союзник бьёт ближайшего врага своего друга, а без врагов идёт следом. */
+    private void ally() {
+        if (tickCount % 10 != 0) return;
+        if (prey == null || !prey.isAlive()) {
+            prey = level().getEntitiesOfClass(ExamNinja.class, getBoundingBox().inflate(24.0),
+                            n -> n.mode == Mode.FIGHTER && n.isAlive() && n.owner != null && n.owner.equals(owner))
+                    .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        }
+        if (prey == null) follow();
     }
 
     private void sentry() {
@@ -254,13 +302,14 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
             if (active != null && attacker instanceof ServerPlayer p && p.getUUID().equals(owner)) ExamService.spotted(p);
             return false;
         }
-        if (mode == Mode.STUDENT) {
+        if (mode == Mode.ACTOR) return false;
+        if (mode == Mode.STUDENT || mode == Mode.FOLLOWER || mode == Mode.ALLY) {
             // подопечного ранят только враги
             return attacker instanceof ExamNinja enemy && enemy.mode == Mode.FIGHTER && super.hurt(source, amount);
         }
-        if (attacker instanceof ExamNinja) return false;
-        // напарник на экзаменах не помогает
-        if (attacker instanceof Companion && ExamService.testing(owner)) return false;
+        if (attacker instanceof ExamNinja other && other.mode != Mode.ALLY) return false;
+        // напарник на экзаменах и состязаниях не помогает
+        if (attacker instanceof Companion && (ExamService.testing(owner) || ChallengeService.busy(owner))) return false;
         float passed = ShinobiAnims.defend(this, source, amount);
         return passed > 0 && super.hurt(source, passed);
     }
@@ -270,6 +319,7 @@ public class ExamNinja extends PathfinderMob implements GeoEntity, Uniformed {
         if (!level().isClientSide) {
             ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 30, 0.3, 0.7, 0.3, 0.03);
             ContractService.onKill(this);
+            QuestService.onKill(this);
         }
         super.die(source);
     }

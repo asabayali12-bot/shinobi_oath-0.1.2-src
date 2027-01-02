@@ -9,12 +9,13 @@ import net.minecraft.world.phys.Vec3;
 
 /** Экзаменационные площадки высоко в обычном мире, далеко от построек; у каждого сдающего своя. */
 public final class ExamGround {
-    public static final int X = -40000, Z = 40000, STEP = 200, Y = 180, SLOTS = 16, RADIUS = 20;
+    public static final int X = -40000, Z = 40000, STEP = 200, Y = 180, SLOTS = 16, RADIUS = 20, ROW = 400;
 
     /** Укрытия: {ряд по z, от x, до x}. */
     private static final int[][] COVER = {{12, -10, -5}, {12, 5, 10}, {4, -2, 2}, {-4, -13, -8}, {-4, 8, 13}, {-12, -3, 3}};
 
-    public static BlockPos center(int slot) { return new BlockPos(X + slot * STEP, Y, Z); }
+    /** Места с номера SLOTS — второй ряд, для башни и турниров. */
+    public static BlockPos center(int slot) { return new BlockPos(X + slot % SLOTS * STEP, Y, Z + slot / SLOTS * ROW); }
 
     /** Точка на полу площадки относительно центра. */
     public static Vec3 at(int slot, double x, double z) {
@@ -23,7 +24,8 @@ public final class ExamGround {
     }
 
     public static boolean inside(Level level, BlockPos pos) {
-        if (level.dimension() != Level.OVERWORLD || Math.abs(pos.getZ() - Z) > RADIUS + 2 || pos.getY() < Y - 4 || pos.getY() > Y + 14) return false;
+        if (level.dimension() != Level.OVERWORLD || pos.getY() < Y - 4 || pos.getY() > Y + 14
+                || Math.abs(pos.getZ() - Z) > RADIUS + 2 && Math.abs(pos.getZ() - Z - ROW) > RADIUS + 2) return false;
         int dx = pos.getX() - X + RADIUS + 2;
         return dx >= 0 && dx / STEP < SLOTS && dx % STEP <= 2 * (RADIUS + 2);
     }

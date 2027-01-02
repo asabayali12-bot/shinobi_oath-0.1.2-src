@@ -58,5 +58,6 @@
  "item.shinobi_oath.anbu_mask": "Маска АНБУ",
  "item.shinobi_oath.kage_mantle": "Мантия Каге",
  "entity.shinobi_oath.exam_ninja": "Боец испытания",
- "entity.shinobi_oath.target_post": "Мишень"
+ "entity.shinobi_oath.target_post": "Мишень",
+ "entity.shinobi_oath.quest_npc": "Житель с поручением"
 }

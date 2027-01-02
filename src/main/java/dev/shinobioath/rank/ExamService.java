@@ -161,6 +161,7 @@ public final class ExamService {
         if (p.level().dimension() != Level.OVERWORLD) return deny(p, "Экзамены проводят в обычном мире");
         if (p.level().getDifficulty() == Difficulty.PEACEFUL) return deny(p, "В мирной сложности экзамен не провести");
         if (RaidService.of(p) != null) return deny(p, "Сначала закончите рейд");
+        if (dev.shinobioath.quest.ChallengeService.busy(p.getUUID())) return deny(p, "Сначала закончите состязание");
         TrainingService.stop(p);
         Session s = new Session(target, trial);
         SESSIONS.put(p.getUUID(), s);

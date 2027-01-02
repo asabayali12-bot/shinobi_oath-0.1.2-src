@@ -4,6 +4,9 @@ import dev.shinobioath.client.ClientState;
 import dev.shinobioath.combat.CombatService;
 import dev.shinobioath.character.CharacterService;
 import dev.shinobioath.raid.RaidService;
+import dev.shinobioath.quest.ChallengeService;
+import dev.shinobioath.quest.QuestPanel;
+import dev.shinobioath.quest.QuestService;
 import dev.shinobioath.war.WarService;
 import dev.shinobioath.rank.ContractService;
 import dev.shinobioath.rank.ExamService;
@@ -34,7 +37,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String V = "20";
+    private static final String V = "21";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("shinobi_oath", "main"), () -> V, V::equals, V::equals);
 
@@ -102,6 +105,7 @@ public final class Net {
                     else if (msg.kind() == 58) WarService.call(p, true);
                     else if (msg.kind() == 59) WarService.call(p, false);
                     else if (msg.kind() >= 60 && msg.kind() < 80) ranks(p, msg.kind(), msg.value());
+                    else if (msg.kind() >= 80 && msg.kind() < 100) quests(p, msg.kind(), msg.value());
                     else if (msg.kind() == 19) PactService.sign(p, msg.value());
                     else if (msg.kind() == 20) { if (Creature.index(msg.value()) != null) PactService.key(p, Creature.index(msg.value())); }
                     else if (msg.kind() == 21) PactService.upgrade(p, msg.value());
@@ -140,6 +144,33 @@ public final class Net {
         }
         if (kind >= 70) KageService.panel(p);
         else if (kind != 66) ExamService.panel(p);
+    }
+
+    /** Меню заданий, разговоры и кат-сцены (80–99). */
+    private static void quests(ServerPlayer p, int kind, int value) {
+        switch (kind) {
+            case 81 -> QuestService.startSaga(p);
+            case 82 -> QuestService.answer(p, value);
+            case 83 -> {
+                if (value >= 0 && value < QuestService.Track.values().length) QuestService.talkAgain(p, QuestService.Track.values()[value]);
+            }
+            case 84 -> QuestService.sceneDone(p);
+            case 85 -> QuestService.takeDaily(p, value);
+            case 86 -> QuestService.takeBoard(p, value);
+            case 87 -> QuestService.takeCriminal(p, value);
+            case 88 -> QuestService.abandon(p, value);
+            case 89 -> QuestService.call(p, value);
+            case 90 -> QuestService.takeDefense(p);
+            case 91 -> QuestService.acceptRandom(p);
+            case 92 -> ChallengeService.startTrials(p);
+            case 93 -> ChallengeService.join(p);
+            case 94 -> ChallengeService.leave(p);
+            case 95 -> QuestService.handIn(p, QuestService.Track.JOB);
+            case 96 -> QuestService.reroll(p);
+            default -> {}
+        }
+        // разговор и кат-сцена меню не обновляют
+        if (kind != 82 && kind != 84) QuestPanel.send(p);
     }
 
     private static void menu(ServerPlayer p, int value) {

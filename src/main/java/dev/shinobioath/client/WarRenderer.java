@@ -24,10 +24,12 @@ public class WarRenderer<T extends Mob & GeoEntity & Uniformed> extends GeoEntit
     public WarRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<T>() {
             @Override
-            public ResourceLocation getModelResource(T e) { return file("geo/entity/war_" + e.role().id + ".geo.json"); }
+            public ResourceLocation getModelResource(T e) { return file("geo/entity/" + (e.skin().isEmpty() ? "war_" + e.role().id : "story_" + e.skin()) + ".geo.json"); }
 
             @Override
-            public ResourceLocation getTextureResource(T e) { return file("textures/entity/war_" + e.role().id + "_" + e.faction() + ".png"); }
+            public ResourceLocation getTextureResource(T e) {
+                return file("textures/entity/" + (e.skin().isEmpty() ? "war_" + e.role().id + "_" + e.faction() : "story_" + e.skin()) + ".png");
+            }
 
             @Override
             public ResourceLocation getAnimationResource(T e) { return file("animations/entity/companion.animation.json"); }
@@ -37,6 +39,8 @@ public class WarRenderer<T extends Mob & GeoEntity & Uniformed> extends GeoEntit
             @Override
             protected ItemStack getStackForBone(GeoBone bone, T e) {
                 if (!bone.getName().equals("right_item")) return null;
+                // мирные жители и актёры без оружия
+                if (unarmed(e.skin())) return null;
                 return new ItemStack(e.role() == Role.COMMANDER ? Oath.CLEAVER.get() : e.role() == Role.JONIN ? Oath.KATANA.get() : Oath.KUNAI.get());
             }
 
@@ -54,10 +58,18 @@ public class WarRenderer<T extends Mob & GeoEntity & Uniformed> extends GeoEntit
         });
     }
 
+    private static boolean unarmed(String skin) {
+        return switch (skin) {
+            case "seiran", "elder", "kid", "traveler", "herbalist", "cartographer", "keeper" -> true;
+            default -> false;
+        };
+    }
+
     @Override
     public void render(T e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
-        if (e.role() == Role.COMMANDER) pose.scale(1.2f, 1.2f, 1.2f);
+        float size = !e.skin().isEmpty() ? e.size() : e.role() == Role.COMMANDER ? 1.2f : 1.0f;
+        pose.scale(size, size, size);
         super.render(e, yaw, partialTick, pose, buffers, light);
         pose.popPose();
     }

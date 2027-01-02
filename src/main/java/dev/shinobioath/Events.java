@@ -15,6 +15,8 @@ import dev.shinobioath.rank.KageService;
 import dev.shinobioath.rank.TrainingService;
 import dev.shinobioath.raid.RaidService;
 import dev.shinobioath.raid.RelicItem;
+import dev.shinobioath.quest.ChallengeService;
+import dev.shinobioath.quest.QuestService;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -87,6 +89,7 @@ public class Events {
             // вышел из игры на арене — возвращаем домой
             RaidService.login(p);
             ExamService.login(p);
+            ChallengeService.login(p);
             Net.look(p);
             if (!PlayerData.get(p).created) {
                 var open = PlayerData.get(p).write();
@@ -167,13 +170,15 @@ public class Events {
             ExamService.logout(p);
             TrainingService.stop(p);
             ContractService.logout(p);
+            ChallengeService.logout(p);
+            QuestService.logout(p);
         }
     }
 
     /** В рейде смерть не настоящая: боец возвращается ко входу арены. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void raidDeath(LivingDeathEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && (RaidService.lethal(p) || ExamService.lethal(p))) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (RaidService.lethal(p) || ExamService.lethal(p) || ChallengeService.lethal(p))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -183,6 +188,8 @@ public class Events {
         ExamService.reset();
         TrainingService.reset();
         ContractService.reset();
+        ChallengeService.reset();
+        QuestService.reset();
     }
 
     @SubscribeEvent
@@ -230,6 +237,8 @@ public class Events {
         ExamService.tick(e.getServer());
         TrainingService.tick(e.getServer());
         KageService.tick(e.getServer());
+        QuestService.serverTick(e.getServer());
+        ChallengeService.serverTick(e.getServer());
     }
 
     @SubscribeEvent
@@ -243,6 +252,7 @@ public class Events {
         MissionService.tick(p);
         VillageService.tick(p);
         ContractService.tick(p);
+        QuestService.tick(p);
         KageService.second(p);
         // медик понемногу лечится
         PlayerData d = PlayerData.get(p);
@@ -255,6 +265,12 @@ public class Events {
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent e) {
+        // во время кат-сцены игрока не трогают
+        if (e.getEntity() instanceof ServerPlayer watching && QuestService.inScene(watching)
+                && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            e.setCanceled(true);
+            return;
+        }
         if (e.getEntity() instanceof ServerPlayer phased && phased.getPersistentData().getLong(RelicItem.PHASED) > phased.level().getGameTime()
                 && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             e.setCanceled(true);
@@ -291,6 +307,7 @@ public class Events {
             if (e.getEntity() instanceof Enemy) {
                 ChakraService.addXp(p, Math.max(5, (int) (e.getEntity().getMaxHealth() / 2)));
                 ContractService.onMonster(p);
+                QuestService.onMonster(p);
             }
         }
         if (e.getEntity() instanceof ServerPlayer dead) {

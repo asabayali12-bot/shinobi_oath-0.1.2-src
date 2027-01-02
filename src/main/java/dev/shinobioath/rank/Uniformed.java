@@ -7,4 +7,9 @@ public interface Uniformed {
     int faction();
 
     Role role();
+
+    /** Свой облик вместо формы стороны; пустая строка — обычная форма. */
+    default String skin() { return ""; }
+
+    default float size() { return 1.0f; }
 }

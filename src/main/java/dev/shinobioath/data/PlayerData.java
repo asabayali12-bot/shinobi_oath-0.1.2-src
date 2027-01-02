@@ -69,6 +69,8 @@ public class PlayerData {
     /** Миссия, шаг (0 — не принята), счётчик и точка назначения. */
     public int quest, step, count, targetX, targetZ;
     public float control = 50.0f;
+    /** Сюжет, побочные и бесконечные задания — см. QuestService. */
+    public CompoundTag quests = new CompoundTag();
 
     public static PlayerData get(ServerPlayer p) {
         return read(p.getPersistentData().getCompound("shinobi_oath"));
@@ -150,6 +152,7 @@ public class PlayerData {
         d.count = t.getInt("count");
         d.targetX = t.getInt("targetX");
         d.targetZ = t.getInt("targetZ");
+        d.quests = t.getCompound("quests").copy();
         return d;
     }
 
@@ -228,6 +231,7 @@ public class PlayerData {
         t.putInt("count", count);
         t.putInt("targetX", targetX);
         t.putInt("targetZ", targetZ);
+        t.put("quests", quests.copy());
         return t;
     }
 
@@ -240,6 +244,7 @@ public class PlayerData {
         p.getPersistentData().put("shinobi_oath", t);
         CompoundTag sent = t.copy();
         MissionService.journal(this, sent);
+        dev.shinobioath.quest.QuestService.journal(this, sent);
         AbilityService.cooldowns(p, sent);
         TechniqueService.cooldowns(p, sent);
         Doujutsu.cooldowns(p, sent);

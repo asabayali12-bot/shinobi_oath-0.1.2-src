@@ -80,6 +80,13 @@ import dev.shinobioath.rank.KageData;
 import dev.shinobioath.rank.KageService;
 import dev.shinobioath.rank.TargetPost;
 import dev.shinobioath.rank.TrainingService;
+import dev.shinobioath.quest.ChallengeService;
+import dev.shinobioath.quest.Generator;
+import dev.shinobioath.quest.QuestNpc;
+import dev.shinobioath.quest.QuestService;
+import dev.shinobioath.quest.Saga;
+import dev.shinobioath.quest.Side;
+import dev.shinobioath.quest.WorldState;
 import java.util.UUID;
 
 /** Проходит все миссии на сервере. В готовый jar не попадает. */
@@ -1612,5 +1619,252 @@ public class MissionTests {
             vacate(server);
         });
         seq.thenSucceed();
+    }
+
+    /** Что сделал бы послушный игрок на текущем шаге задания. */
+    private static void drive(ServerPlayer p, QuestService.Track track, int finalChoice) {
+        p.setHealth(p.getMaxHealth());
+        if (QuestService.inScene(p)) {
+            QuestService.sceneDone(p);
+            return;
+        }
+        PlayerData d = PlayerData.get(p);
+        var step = QuestService.step(d, track);
+        if (QuestService.talking(p)) {
+            boolean last = track == QuestService.Track.SAGA && QuestService.state(d, track).getInt("id") == Saga.CHAPTERS.size() - 1;
+            QuestService.answer(p, step != null && !step.options().isEmpty() && last ? finalChoice : 0);
+            return;
+        }
+        if (step == null) return;
+        var s = QuestService.state(d, track);
+        switch (step.type()) {
+            case GO, HOME, SURVEY -> p.teleportTo(s.getInt("x") + 0.5, p.getY(), s.getInt("z") + 0.5);
+            case ESCORT -> {
+                p.teleportTo(s.getInt("x") + 0.5, p.getY(), s.getInt("z") + 0.5);
+                var run = QuestService.run(p, track);
+                if (run != null && run.ward != null) run.ward.teleportTo(p.getX() + 2, p.getY(), p.getZ());
+            }
+            case FIGHT, BOSS, DEFEND -> {
+                var run = QuestService.run(p, track);
+                if (p.distanceToSqr(s.getInt("x") + 0.5, p.getY(), s.getInt("z") + 0.5) > 100) {
+                    p.teleportTo(s.getInt("x") + 0.5, p.getY(), s.getInt("z") + 0.5);
+                } else if (run != null) {
+                    if (step.type() == dev.shinobioath.quest.Step.Type.BOSS && run.ward != null) slay(p, run.ward);
+                    else for (ExamNinja foe : new java.util.ArrayList<>(run.foes)) slay(p, foe);
+                }
+            }
+            case HUNT -> QuestService.onMonster(p);
+            case BRING -> {
+                var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(step.item()));
+                p.getInventory().add(new ItemStack(item, step.count()));
+                QuestService.handIn(p, track);
+            }
+            case TALK -> QuestService.talkAgain(p, track);
+            case SCENE -> {}
+        }
+        QuestService.tick(p);
+    }
+
+    /** Все пять глав от первой реплики до концовки, с союзником в финале. */
+    @GameTest(template = "empty", batch = "saga", timeoutTicks = 6000)
+    public static void sagaFromStartToEnd(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var server = helper.getLevel().getServer();
+        var world = WorldState.get(server);
+        int finished = world.finished;
+        QuestService.startSaga(p);
+        var d = PlayerData.get(p);
+        helper.assertTrue(QuestService.active(d, QuestService.Track.SAGA) && QuestService.talking(p), "chapter did not open with a talk");
+        d.setRank(Rank.JONIN);
+        d.save(p);
+        boolean[] seen = new boolean[2];
+        int[] wait = {0};
+        helper.succeedWhen(() -> {
+            if (++wait[0] % 3 == 0) {
+                var run = QuestService.run(p, QuestService.Track.SAGA);
+                if (run != null && run.ally != null) seen[0] = true;
+                if (QuestService.inScene(p)) {
+                    seen[1] = true;
+                    float before = p.getHealth();
+                    p.hurt(p.damageSources().generic(), 5.0f);
+                    helper.assertTrue(p.getHealth() == before, "hurt during a cutscene");
+                }
+                var now = PlayerData.get(p);
+                if (!QuestService.active(now, QuestService.Track.SAGA) && !QuestService.talking(p)
+                        && QuestService.chapters(now) < Saga.CHAPTERS.size()) QuestService.startSaga(p);
+                drive(p, QuestService.Track.SAGA, 1);
+            }
+            var now = PlayerData.get(p);
+            var step = QuestService.step(now, QuestService.Track.SAGA);
+            helper.assertTrue(QuestService.chapters(now) == Saga.CHAPTERS.size(), "chapter " + QuestService.chapters(now) + " step "
+                    + (step == null ? "-" : QuestService.state(now, QuestService.Track.SAGA).getInt("step") + " " + step.type()));
+            helper.assertTrue(seen[0], "spared rival did not come to help");
+            helper.assertTrue(seen[1], "no cutscene was played");
+            helper.assertTrue((QuestService.flags(now) & Saga.BROKEN) != 0, "final choice was lost");
+            helper.assertTrue(world.finished == finished + 1 && world.ending == 1, "world did not notice the ending");
+        });
+    }
+
+    @GameTest(template = "empty", batch = "quests", timeoutTicks = 2000)
+    public static void sideQuestsFromVillagers(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var level = helper.getLevel();
+        QuestService.settle(level, p.blockPosition().below());
+        var npcs = level.getEntitiesOfClass(QuestNpc.class, p.getBoundingBox().inflate(24));
+        helper.assertTrue(npcs.size() >= Side.Giver.values().length, "villagers missing: " + npcs.size());
+        var herbalist = npcs.stream().filter(n -> n.giver() == Side.Giver.HERBALIST).findFirst().orElseThrow();
+        herbalist.hurt(p.damageSources().playerAttack(p), 1000.0f);
+        helper.assertTrue(herbalist.isAlive(), "villager was killed");
+        helper.assertTrue(!level.getEntitiesOfClass(QuestNpc.class, p.getBoundingBox().inflate(24)).isEmpty(), "villagers vanished");
+        QuestService.visit(p, Side.Giver.HERBALIST);
+        QuestService.answer(p, 1);
+        helper.assertTrue(!QuestService.active(PlayerData.get(p), QuestService.Track.SIDE), "refusal took the quest");
+        QuestService.visit(p, Side.Giver.HERBALIST);
+        QuestService.answer(p, 0);
+        helper.assertTrue(QuestService.active(PlayerData.get(p), QuestService.Track.SIDE), "quest not taken");
+        // без цветов задание не сдать
+        QuestService.visit(p, Side.Giver.HERBALIST);
+        helper.assertTrue(QuestService.state(PlayerData.get(p), QuestService.Track.SIDE).getInt("step") == 0, "handed in nothing");
+        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DANDELION, 6));
+        QuestService.visit(p, Side.Giver.HERBALIST);
+        helper.assertTrue(QuestService.state(PlayerData.get(p), QuestService.Track.SIDE).getInt("step") == 1, "flowers not accepted");
+        int jp = PlayerData.get(p).jp;
+        for (int i = 0; i < 4; i++) QuestService.onMonster(p);
+        var d = PlayerData.get(p);
+        helper.assertTrue(QuestService.sideDone(d).contains("herb_1") && d.jp > jp, "first quest not rewarded");
+        QuestService.answer(p, 0);
+
+        // клановое поручение доходит до конца
+        d = PlayerData.get(p);
+        d.clan = "ember";
+        d.save(p);
+        QuestService.visit(p, Side.Giver.KEEPER);
+        QuestService.answer(p, 0);
+        helper.assertTrue(QuestService.state(PlayerData.get(p), QuestService.Track.SIDE).getString("key").equals("clan_ember_1"), "wrong clan quest");
+        int[] wait = {0};
+        helper.succeedWhen(() -> {
+            if (++wait[0] % 3 == 0) drive(p, QuestService.Track.SIDE, 0);
+            helper.assertTrue(QuestService.sideDone(PlayerData.get(p)).contains("clan_ember_1"), "clan quest unfinished");
+        });
+    }
+
+    /** Все виды поручений генератора, розыск, защита и случайная миссия. */
+    @GameTest(template = "empty", batch = "quests", timeoutTicks = 6000)
+    public static void endlessMissions(GameTestHelper helper) {
+        for (long seed = 0; seed < 300; seed++) {
+            var plan = Generator.make(Generator.Kind.BOARD, seed, (int) (seed % 6), -1);
+            var again = Generator.make(Generator.Kind.BOARD, seed, (int) (seed % 6), -1);
+            helper.assertTrue(plan.equals(again) && !plan.steps().isEmpty() && plan.jp() > 0, "bad plan " + seed);
+        }
+        ServerPlayer p = trainee(helper);
+        var server = helper.getLevel().getServer();
+        var world = WorldState.get(server);
+        String wanted = world.criminals.get(0).name;
+        java.util.Deque<Runnable> queue = new java.util.ArrayDeque<>();
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            queue.add(() -> QuestService.takeDaily(p, index));
+        }
+        queue.add(() -> QuestService.takeBoard(p, 0));
+        queue.add(() -> QuestService.takeCriminal(p, 0));
+        queue.add(() -> QuestService.takeDefense(p));
+        queue.add(() -> {
+            QuestService.offerRandom(p, 12345L);
+            QuestService.acceptRandom(p);
+        });
+        int total = queue.size();
+        long[] firstOffer = {0};
+        int[] wait = {0}, started = {0};
+        PlayerData before = PlayerData.get(p);
+        firstOffer[0] = QuestService.board(p, before)[0];
+        before.save(p);
+        helper.succeedWhen(() -> {
+            if (++wait[0] % 3 == 0) {
+                if (QuestService.active(PlayerData.get(p), QuestService.Track.JOB)) {
+                    drive(p, QuestService.Track.JOB, 0);
+                } else if (!queue.isEmpty()) {
+                    queue.poll().run();
+                    helper.assertTrue(QuestService.active(PlayerData.get(p), QuestService.Track.JOB), "job " + (started[0] + 1) + " not taken");
+                    started[0]++;
+                }
+            }
+            var d = PlayerData.get(p);
+            var step = QuestService.step(d, QuestService.Track.JOB);
+            helper.assertTrue(d.quests.getInt("jobs") == total, "jobs " + d.quests.getInt("jobs") + "/" + total + " at "
+                    + (step == null ? "-" : step.type() + " " + step.text()));
+            helper.assertTrue(d.quests.getInt("dailyDone") == 7, "daily bits " + d.quests.getInt("dailyDone"));
+            helper.assertTrue(QuestService.board(p, d)[0] != firstOffer[0], "board not refreshed");
+            helper.assertTrue(!world.criminals.get(0).name.equals(wanted), "criminal still wanted");
+            QuestService.takeDaily(p, 0);
+            helper.assertTrue(!QuestService.active(PlayerData.get(p), QuestService.Track.JOB), "daily taken twice");
+        });
+    }
+
+    @GameTest(template = "empty", batch = "quests", timeoutTicks = 200)
+    public static void worldKeepsMoving(GameTestHelper helper) {
+        var world = new WorldState();
+        world.evolve(1);
+        world.fill();
+        int threat = world.threat;
+        var first = world.criminals.get(0);
+        int bounty = first.bounty;
+        for (int day = 2; day <= 20; day++) world.evolve(day);
+        helper.assertTrue(world.threat > threat && world.threat <= 100, "threat " + world.threat);
+        helper.assertTrue(world.news.size() > 3 && world.news.size() <= WorldState.NEWS, "news " + world.news.size());
+        helper.assertTrue(!world.criminals.get(0).name.equals(first.name) || world.criminals.get(0).bounty > bounty, "criminals stood still");
+        var copy = WorldState.load(world.save(new net.minecraft.nbt.CompoundTag()));
+        helper.assertTrue(copy.threat == world.threat && copy.news.equals(world.news) && copy.criminals.size() == world.criminals.size()
+                && copy.day == 20, "world lost on save");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "tower", timeoutTicks = 2000)
+    public static void trialTower(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper);
+        var home = p.position();
+        ChallengeService.startTrials(p);
+        helper.assertTrue(ChallengeService.busy(p.getUUID()) && p.getY() > 150, "not in the tower");
+        int[] wait = {0};
+        helper.succeedWhen(() -> {
+            p.setHealth(p.getMaxHealth());
+            if (++wait[0] % 5 == 0) {
+                for (ExamNinja foe : helper.getLevel().getEntitiesOfClass(ExamNinja.class, p.getBoundingBox().inflate(40),
+                        n -> p.getUUID().equals(n.owner()))) slay(p, foe);
+            }
+            helper.assertTrue(ChallengeService.floor(p) >= 4 && PlayerData.get(p).quests.getInt("trialsBest") >= 3, "floor " + ChallengeService.floor(p));
+            // смерть в башне не настоящая
+            p.hurt(p.damageSources().genericKill(), 10000.0f);
+            helper.assertTrue(p.isAlive() && !ChallengeService.busy(p.getUUID()), "died for real");
+            helper.assertTrue(p.position().distanceTo(home) < 2, "not sent home");
+        });
+    }
+
+    @GameTest(template = "empty", batch = "tournament", timeoutTicks = 4000)
+    public static void tournamentOfTwoPlayers(GameTestHelper helper) {
+        ServerPlayer p = trainee(helper), q = trainee(helper);
+        var home = p.position();
+        ChallengeService.join(p);
+        ChallengeService.join(q);
+        helper.assertTrue(ChallengeService.lobby() == 2, "lobby " + ChallengeService.lobby());
+        int[] wait = {0};
+        helper.succeedWhen(() -> {
+            p.setHealth(p.getMaxHealth());
+            q.setHealth(q.getMaxHealth());
+            if (++wait[0] % 10 == 0 && ChallengeService.running()) {
+                for (ServerPlayer x : java.util.List.of(p, q)) {
+                    if (!ChallengeService.busy(x.getUUID())) continue;
+                    for (ExamNinja foe : helper.getLevel().getEntitiesOfClass(ExamNinja.class, x.getBoundingBox().inflate(40),
+                            n -> x.getUUID().equals(n.owner()))) slay(x, foe);
+                }
+                // встретились друг с другом — второй сдаётся
+                if (ChallengeService.busy(p.getUUID()) && ChallengeService.busy(q.getUUID()) && p.distanceTo(q) < 40) {
+                    ChallengeService.lethal(q);
+                }
+            }
+            int wins = PlayerData.get(p).quests.getInt("tourWins") + PlayerData.get(q).quests.getInt("tourWins");
+            helper.assertTrue(wins == 1, "no champion yet, lobby " + ChallengeService.lobby() + " running " + ChallengeService.running());
+            helper.assertTrue(!ChallengeService.busy(p.getUUID()) && !ChallengeService.busy(q.getUUID()), "still in the arena");
+            helper.assertTrue(p.position().distanceTo(home) < 3 && q.position().distanceTo(home) < 3, "not sent home");
+        });
     }
 }

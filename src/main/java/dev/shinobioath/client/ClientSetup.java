@@ -77,6 +77,10 @@ public final class ClientSetup {
             ClientState.openQuiz = false;
             if (!(Minecraft.getInstance().screen instanceof ExamScreen)) Minecraft.getInstance().setScreen(new ExamScreen());
         }
+        if (ClientState.openTalk) {
+            ClientState.openTalk = false;
+            if (!(Minecraft.getInstance().screen instanceof TalkScreen)) Minecraft.getInstance().setScreen(new TalkScreen());
+        }
         if (ClientState.openCreator && Minecraft.getInstance().screen == null) {
             ClientState.openCreator = false;
             Minecraft.getInstance().setScreen(new CreatorScreen());
@@ -111,7 +115,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void hud(RegisterGuiOverlaysEvent e) {
         e.registerAboveAll("hud", (gui, g, partialTick, width, height) -> {
-            if (Minecraft.getInstance().options.hideGui) return;
+            if (Minecraft.getInstance().options.hideGui || Cinema.playing()) return;
             PlayerData d = ClientState.data;
             var eye = dev.shinobioath.eye.EyeKind.of(d.dojutsu);
             if (ClientState.eyesActive && eye != null) {
@@ -168,6 +172,20 @@ public final class ClientSetup {
                 g.drawString(font, ClientState.title, 8, 56, 0xFFD966);
                 g.drawString(font, line, 8, 68, 0xFFFFFF);
             }
+            // активные задания под заданием наставника
+            int row = ClientState.title.isEmpty() ? 68 : 82;
+            var self = Minecraft.getInstance().player;
+            for (int i = 0; i < ClientState.trackers.size() && self != null; i++) {
+                var quest = ClientState.trackers.getCompound(i);
+                String goal = quest.getString("goal");
+                if (quest.contains("x")) {
+                    double dx = quest.getInt("x") + 0.5 - self.getX(), dz = quest.getInt("z") + 0.5 - self.getZ();
+                    goal += "  (X " + quest.getInt("x") + ", Z " + quest.getInt("z") + ", " + (int) Math.sqrt(dx * dx + dz * dz) + " бл.)";
+                }
+                g.drawString(font, quest.getString("title"), 8, row, 0xFFD966);
+                g.drawString(font, goal, 8, row + 11, 0xFFFFFF);
+                row += 25;
+            }
         });
     }
 
@@ -185,6 +203,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(Oath.RAID_MINION.get(), RaidRenderer::minion);
         e.registerEntityRenderer(Oath.WAR_NINJA.get(), WarRenderer::new);
         e.registerEntityRenderer(Oath.EXAM_NINJA.get(), WarRenderer::new);
+        e.registerEntityRenderer(Oath.QUEST_NPC.get(), WarRenderer::new);
         e.registerEntityRenderer(Oath.TARGET_POST.get(), TargetPostRenderer::new);
         e.registerEntityRenderer(Oath.PACT.get(), ctx -> new PactRenderer<>(ctx));
         e.registerEntityRenderer(Oath.PACT_CHAMPION.get(), ctx -> new PactRenderer<>(ctx));

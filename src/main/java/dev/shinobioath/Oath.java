@@ -114,6 +114,9 @@ public class Oath {
     public static final RegistryObject<EntityType<dev.shinobioath.rank.TargetPost>> TARGET_POST = ENTITIES.register("target_post",
             () -> EntityType.Builder.<dev.shinobioath.rank.TargetPost>of(dev.shinobioath.rank.TargetPost::new, MobCategory.MISC)
                     .sized(0.7f, 1.8f).clientTrackingRange(8).build("target_post"));
+    public static final RegistryObject<EntityType<dev.shinobioath.quest.QuestNpc>> QUEST_NPC = ENTITIES.register("quest_npc",
+            () -> EntityType.Builder.<dev.shinobioath.quest.QuestNpc>of(dev.shinobioath.quest.QuestNpc::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f).clientTrackingRange(8).build("quest_npc"));
     public static final RegistryObject<Item> ANBU_MASK = ITEMS.register("anbu_mask",
             () -> new ArmorItem(RankArmor.ANBU, ArmorItem.Type.HELMET, new Item.Properties()));
     public static final RegistryObject<Item> KAGE_MANTLE = ITEMS.register("kage_mantle",
@@ -164,6 +167,7 @@ public class Oath {
         e.put(WAR_NINJA.get(), dev.shinobioath.war.WarNinja.attributes().build());
         e.put(EXAM_NINJA.get(), dev.shinobioath.rank.ExamNinja.attributes().build());
         e.put(TARGET_POST.get(), dev.shinobioath.rank.TargetPost.attributes().build());
+        e.put(QUEST_NPC.get(), dev.shinobioath.quest.QuestNpc.attributes().build());
         e.put(BEAST.get(), dev.shinobioath.beast.BeastEntity.attributes().build());
     }
 }

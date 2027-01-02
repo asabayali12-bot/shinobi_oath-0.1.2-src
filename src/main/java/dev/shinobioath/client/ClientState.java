@@ -34,8 +34,19 @@ public final class ClientState {
     public static CompoundTag rankMenu = new CompoundTag(), quiz = new CompoundTag(), kage = new CompoundTag();
     public static boolean openQuiz;
 
+    /** Меню заданий, текущая реплика и кат-сцена, ждущая начала. */
+    public static CompoundTag quests = new CompoundTag(), talk = new CompoundTag(), scene;
+    public static boolean openTalk;
+    /** Строки активных заданий для экрана. */
+    public static net.minecraft.nbt.ListTag trackers = new net.minecraft.nbt.ListTag();
+
     public static void panel(CompoundTag t) {
-        if (t.getBoolean("war")) war = t;
+        if (t.getBoolean("questMenu")) quests = t;
+        else if (t.getBoolean("talk")) {
+            talk = t;
+            openTalk = !t.getBoolean("done");
+        } else if (t.getBoolean("scene")) scene = t;
+        else if (t.getBoolean("war")) war = t;
         else if (t.getBoolean("rankMenu")) rankMenu = t;
         else if (t.getBoolean("kageMenu")) kage = t;
         else if (t.getBoolean("quiz")) {
@@ -110,5 +121,6 @@ public final class ClientState {
         title = tag.getString("journalTitle");
         goal = tag.getString("journalGoal");
         marker = tag.getBoolean("journalMarker");
+        trackers = tag.getList("trackers", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 }

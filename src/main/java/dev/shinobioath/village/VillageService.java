@@ -47,7 +47,8 @@ public final class VillageService {
         }
         CONFIRM.remove(p.getUUID());
         VillageBuilder.build(level, center);
-        say(p, "Деревня построена! На площади ждут наставник и доска заданий.");
+        dev.shinobioath.quest.QuestService.settle(level, center);
+        say(p, "Деревня построена! На площади ждут наставник, жители с поручениями и доска заданий.");
     }
 
     public static boolean isBoard(ServerLevel level, BlockPos pos) {
