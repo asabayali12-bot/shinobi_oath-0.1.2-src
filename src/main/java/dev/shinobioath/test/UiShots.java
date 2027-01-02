@@ -591,7 +591,108 @@ public final class UiShots {
         if (k == 420) shot(mc, "n8_rank_kage");
         if (k == 422) mc.setScreen(new OathScreen());
         if (k == 440) shot(mc, "n9_main_menu");
-        if (k == 450) mc.stop();
+        if (k >= 450) quests(mc, server, k - 450);
+    }
+
+    private static void quests(Minecraft mc, net.minecraft.client.server.IntegratedServer server, int k) {
+        if (k == 0) {
+            mc.setScreen(null);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            onServer(server, p -> {
+                clear(p);
+                home(p);
+                p.getInventory().armor.set(3, net.minecraft.world.item.ItemStack.EMPTY);
+                p.getInventory().armor.set(2, net.minecraft.world.item.ItemStack.EMPTY);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                d.clan = "ember";
+                d.contract = -1;
+                d.warMission = -1;
+                d.save(p);
+            });
+        }
+        String[] tabs = {"q1_saga", "q2_side", "q3_missions", "q4_battles", "q5_chronicle"};
+        for (int i = 0; i < tabs.length; i++) {
+            if (k == 10 + i * 30) {
+                dev.shinobioath.client.QuestScreen.tab = i;
+                mc.setScreen(new dev.shinobioath.client.QuestScreen());
+            }
+            if (k == 35 + i * 30) shot(mc, tabs[i]);
+        }
+        if (k == 160) {
+            mc.setScreen(null);
+            onServer(server, dev.shinobioath.quest.QuestService::startSaga);
+        }
+        if (k == 200) shot(mc, "q6_talk");
+        if (k == 202) {
+            mc.setScreen(null);
+            onServer(server, p -> {
+                // сразу к сцене последней главы
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                var saga = dev.shinobioath.quest.QuestService.state(d, dev.shinobioath.quest.QuestService.Track.SAGA);
+                saga.putInt("id", 4);
+                saga.putInt("step", 2);
+                d.save(p);
+                dev.shinobioath.quest.QuestService.logout(p);
+            });
+        }
+        if (k == 250) shot(mc, "q7_cutscene_wide");
+        if (k == 330) shot(mc, "q8_cutscene_close");
+        if (k == 520) onServer(server, p -> {
+            dev.shinobioath.quest.QuestService.abandon(p, 0);
+            lineup(p, new String[]{"seiran", "issei", "saya", "dzendo", "mokuren", "kurohai", "ancestor", "thief"});
+        });
+        if (k == 560) {
+            mc.options.hideGui = true;
+            shot(mc, "q9_story_cast");
+        }
+        if (k == 562) onServer(server, p -> lineup(p, new String[]{"herbalist", "cartographer", "smith", "elder", "keeper", "kid", "traveler", "outlaw"}));
+        if (k == 600) shot(mc, "q10_villagers");
+        if (k == 602) {
+            mc.options.hideGui = false;
+            onServer(server, p -> {
+                clearCast(p);
+                dev.shinobioath.quest.QuestService.takeCriminal(p, 2);
+                var d = dev.shinobioath.data.PlayerData.get(p);
+                var job = dev.shinobioath.quest.QuestService.state(d, dev.shinobioath.quest.QuestService.Track.JOB);
+                job.putInt("step", 1);
+                job.putInt("x", p.getBlockX());
+                job.putInt("z", p.getBlockZ());
+                d.save(p);
+            });
+        }
+        if (k == 680) shot(mc, "q11_boss_hunt");
+        if (k == 682) {
+            onServer(server, p -> {
+                dev.shinobioath.quest.QuestService.abandon(p, 2);
+                dev.shinobioath.quest.ChallengeService.startTrials(p);
+            });
+        }
+        if (k == 780) shot(mc, "q12_tower");
+        if (k == 790) mc.stop();
+    }
+
+    private static final java.util.List<net.minecraft.world.entity.Entity> CAST = new java.util.ArrayList<>();
+
+    private static void clearCast(net.minecraft.server.level.ServerPlayer p) {
+        CAST.forEach(net.minecraft.world.entity.Entity::discard);
+        CAST.clear();
+    }
+
+    /** Все облики в ряд перед игроком. */
+    private static void lineup(net.minecraft.server.level.ServerPlayer p, String[] skins) {
+        clearCast(p);
+        var level = p.serverLevel();
+        p.teleportTo(level, p.getX(), p.getY(), p.getZ(), 180.0f, 5.0f);
+        for (int i = 0; i < skins.length; i++) {
+            var ninja = dev.shinobioath.rank.ExamNinja.create(level);
+            ninja.setup(dev.shinobioath.rank.ExamNinja.Mode.ACTOR, 0, p.getUUID(), 1.0, () -> true, skins[i]);
+            ninja.story(skins[i], 1.0f);
+            ninja.moveTo(p.getX() + (i - (skins.length - 1) / 2.0) * 1.25, p.getY(), p.getZ() - 5.0, 0, 0);
+            ninja.yHeadRot = ninja.yBodyRot = 0;
+            level.addFreshEntity(ninja);
+            CAST.add(ninja);
+        }
     }
 
     private static void soldier(net.minecraft.server.level.ServerPlayer p, double dx, int faction, dev.shinobioath.war.Role role) {

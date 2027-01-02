@@ -17,7 +17,7 @@ import java.util.List;
 public class QuestScreen extends Screen {
     private static final String[] TABS = {"Сюжет", "Побочные", "Миссии", "Охота и бои", "Хроника"};
     private static final int WIDTH = 316;
-    private static int tab;
+    public static int tab;
     private CompoundTag seen;
 
     private record Text(String text, int x, int y, int color, int wrap) {}

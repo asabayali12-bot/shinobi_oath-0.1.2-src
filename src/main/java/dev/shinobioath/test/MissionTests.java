@@ -1621,6 +1621,14 @@ public class MissionTests {
         seq.thenSucceed();
     }
 
+    /** У тестового игрока нет клиента, поэтому дальние площадки подгружаем сами. */
+    private static void forceChallengeArenas(GameTestHelper helper) {
+        for (int slot = dev.shinobioath.rank.ExamGround.SLOTS; slot < dev.shinobioath.rank.ExamGround.SLOTS + 4; slot++) {
+            var c = dev.shinobioath.rank.ExamGround.center(slot);
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) helper.getLevel().setChunkForced((c.getX() >> 4) + x, (c.getZ() >> 4) + z, true);
+        }
+    }
+
     /** Что сделал бы послушный игрок на текущем шаге задания. */
     private static void drive(ServerPlayer p, QuestService.Track track, int finalChoice) {
         p.setHealth(p.getMaxHealth());
@@ -1632,7 +1640,7 @@ public class MissionTests {
         var step = QuestService.step(d, track);
         if (QuestService.talking(p)) {
             boolean last = track == QuestService.Track.SAGA && QuestService.state(d, track).getInt("id") == Saga.CHAPTERS.size() - 1;
-            QuestService.answer(p, step != null && !step.options().isEmpty() && last ? finalChoice : 0);
+            QuestService.answer(p, QuestService.choices(p) > 1 && last ? finalChoice : 0);
             return;
         }
         if (step == null) return;
@@ -1767,7 +1775,12 @@ public class MissionTests {
         }
         queue.add(() -> QuestService.takeBoard(p, 0));
         queue.add(() -> QuestService.takeCriminal(p, 0));
-        queue.add(() -> QuestService.takeDefense(p));
+        queue.add(() -> {
+            // деревню мог построить другой тест — защищать её нужно на месте
+            var village = dev.shinobioath.village.VillageData.get(helper.getLevel()).center();
+            if (village != null) p.teleportTo(village.getX() + 0.5, village.getY() + 1, village.getZ() + 0.5);
+            QuestService.takeDefense(p);
+        });
         queue.add(() -> {
             QuestService.offerRandom(p, 12345L);
             QuestService.acceptRandom(p);
@@ -1775,6 +1788,7 @@ public class MissionTests {
         int total = queue.size();
         long[] firstOffer = {0};
         int[] wait = {0}, started = {0};
+        String[] refused = {null};
         PlayerData before = PlayerData.get(p);
         firstOffer[0] = QuestService.board(p, before)[0];
         before.save(p);
@@ -1784,12 +1798,13 @@ public class MissionTests {
                     drive(p, QuestService.Track.JOB, 0);
                 } else if (!queue.isEmpty()) {
                     queue.poll().run();
-                    helper.assertTrue(QuestService.active(PlayerData.get(p), QuestService.Track.JOB), "job " + (started[0] + 1) + " not taken");
                     started[0]++;
+                    if (!QuestService.active(PlayerData.get(p), QuestService.Track.JOB)) refused[0] = "job " + started[0] + " not taken";
                 }
             }
             var d = PlayerData.get(p);
             var step = QuestService.step(d, QuestService.Track.JOB);
+            helper.assertTrue(refused[0] == null, String.valueOf(refused[0]));
             helper.assertTrue(d.quests.getInt("jobs") == total, "jobs " + d.quests.getInt("jobs") + "/" + total + " at "
                     + (step == null ? "-" : step.type() + " " + step.text()));
             helper.assertTrue(d.quests.getInt("dailyDone") == 7, "daily bits " + d.quests.getInt("dailyDone"));
@@ -1820,6 +1835,7 @@ public class MissionTests {
 
     @GameTest(template = "empty", batch = "tower", timeoutTicks = 2000)
     public static void trialTower(GameTestHelper helper) {
+        forceChallengeArenas(helper);
         ServerPlayer p = trainee(helper);
         var home = p.position();
         ChallengeService.startTrials(p);
@@ -1841,6 +1857,7 @@ public class MissionTests {
 
     @GameTest(template = "empty", batch = "tournament", timeoutTicks = 4000)
     public static void tournamentOfTwoPlayers(GameTestHelper helper) {
+        forceChallengeArenas(helper);
         ServerPlayer p = trainee(helper), q = trainee(helper);
         var home = p.position();
         ChallengeService.join(p);

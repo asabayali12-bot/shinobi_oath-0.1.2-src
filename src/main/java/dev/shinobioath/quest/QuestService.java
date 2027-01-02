@@ -97,6 +97,12 @@ public final class QuestService {
 
     public static boolean talking(ServerPlayer p) { return TALKS.containsKey(p.getUUID()); }
 
+    /** Сколько вариантов ответа у текущей реплики. */
+    public static int choices(ServerPlayer p) {
+        Talk talk = TALKS.get(p.getUUID());
+        return talk == null || talk.line < talk.lines.size() - 1 ? 0 : talk.options.size();
+    }
+
     public static Offer offer(ServerPlayer p) { return RANDOM.get(p.getUUID()); }
 
     public static void reset() {
